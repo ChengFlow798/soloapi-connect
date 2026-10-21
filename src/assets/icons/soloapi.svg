@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-labelledby="title desc">
+  <title id="title">SoloAPI S Mark</title>
+  <desc id="desc">Two routed paths forming the SoloAPI letter S</desc>
+  <path
+    d="M38 9H20c-4 0-6 2-8 5l-3 4c-3 4 0 8 5 8h20"
+    fill="none"
+    stroke="#0B0B09"
+    stroke-width="5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M10 39h18c4 0 6-2 8-5l3-4c3-4 0-8-5-8H14"
+    fill="none"
+    stroke="#0B0B09"
+    stroke-width="5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <circle cx="38" cy="9" r="3.5" fill="#2DE989" />
+  <circle cx="10" cy="39" r="3" fill="#FFFDF8" stroke="#0B0B09" stroke-width="2" />
+</svg>

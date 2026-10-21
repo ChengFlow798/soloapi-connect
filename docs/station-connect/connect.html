@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>连接 LoongPort</title>
+<style>
+  :root { color-scheme: light dark; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    font: 15px/1.7 system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    padding: 24px; box-sizing: border-box;
+  }
+  main { max-width: 520px; width: 100%; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  .card {
+    border: 1px solid rgba(127,127,127,.35); border-radius: 12px; padding: 20px 22px;
+    background: rgba(127,127,127,.06);
+  }
+  ul { margin: 10px 0; padding-left: 18px; }
+  code { word-break: break-all; }
+  .note { color: rgba(127,127,127,1); font-size: 13px; }
+  button {
+    font: inherit; font-weight: 600; padding: 10px 22px; border-radius: 8px; cursor: pointer;
+    border: none; background: #2563eb; color: #fff; margin-top: 12px;
+  }
+  button:disabled { opacity: .5; cursor: default; }
+  a { color: #2563eb; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main class="card">
+  <h1>连接 LoongPort</h1>
+  <p id="status">正在检查本站登录态…</p>
+
+  <div id="ready" hidden>
+    <p>将把本站登录凭据交给你本机安装的 LoongPort 桌面应用：</p>
+    <ul>
+      <li>站点：<code id="origin"></code></li>
+      <li>凭据类型：<code id="kind"></code></li>
+      <li>凭据预览：<code id="preview"></code></li>
+      <li id="expires-row">有效期至：<code id="expires"></code></li>
+    </ul>
+    <p class="note">
+      本页不向任何服务器发送数据，点击后仅请求打开本机的 LoongPort。
+      续期凭据（refresh token）不会被移交，你在当前浏览器的登录会话不受影响。
+    </p>
+    <button id="connect">打开 LoongPort</button>
+    <p class="note" id="fallback" hidden>
+      点击后没有弹出「打开 LoongPort」的询问？说明本机未安装应用或浏览器拦截了协议，
+      请先<a href="https://loongport.dev" target="_blank" rel="noopener">安装 LoongPort</a>。
+    </p>
+  </div>
+
+  <div id="nologin" hidden>
+    <p id="nologin-text">未检测到本站登录态。</p>
+    <p>
+      <a id="login-link" href="/login" target="_blank" rel="noopener">在新标签页登录或注册本站账号</a>
+      ，完成后回到本页继续。
+    </p>
+    <p class="note">
+      注册同样有效（注册成功即自动登录）；完成后本页自动就绪，无需刷新；
+      最后仍需点一次「打开 LoongPort」（浏览器要求跳转本机应用必须由你点击触发）。
+    </p>
+  </div>
+
+  <div id="insecure" hidden>
+    <p>此页面必须通过 HTTPS 访问才能移交登录凭据。</p>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  // 与 LoongPort 客户端约定的回调（tauri.conf.json 已注册的 OS 级 scheme）。
+  var CALLBACK_SCHEME = 'loongport://connect';
+
+  var qs = new URLSearchParams(location.search);
+  var state = qs.get('state') || '';
+
+  // sub2api 家族键名（事实源：sub2api frontend src/stores/auth.ts）。
+  var SUB2API_TOKEN_KEY = 'auth_token';
+  var SUB2API_EXPIRES_KEY = 'token_expires_at';
+  // new-api 家族：会话 cookie 名 session；localStorage 'user' JSON 内含 access_token；
+  // 现代版（JWT 在前端内存 + httpOnly 会话）用非 httpOnly 的登录标志 cookie 检测，
+  // 点击时经同源 refresh 端点现铸一把 token（mintNewapiToken）。
+  var NEWAPI_SESSION_COOKIE = 'session';
+  var NEWAPI_USER_KEY = 'user';
+  var NEWAPI_REFRESH_PATH = '/api/user/auth/refresh';
+  var NEWAPI_HAS_SESSION_COOKIE = 'new_api_has_session';
+
+  function readCreds() {
+    // new-api 的 user 对象里有账号 id（newapi-session 换访问令牌时客户端要放进
+    // New-Api-User 头），顺手取；sub2api 分支用不到。
+    var newapiUserId = '';
+    try {
+      var rawUser = JSON.parse(localStorage.getItem(NEWAPI_USER_KEY) || 'null');
+      if (rawUser && Number.isSafeInteger(rawUser.id) && rawUser.id > 0) {
+        newapiUserId = String(rawUser.id);
+      }
+    } catch (_) { /* user 值不完整按没有处理 */ }
+
+    try {
+      var t = localStorage.getItem(SUB2API_TOKEN_KEY);
+      if (t && t.trim()) {
+        // 过期检测：sub2api 的过期时间就在 localStorage（毫秒）。已过期的凭据
+        // 移交过去也只会被客户端的 profile 验证打回，提前在这里拦下、引导重登。
+        var expiresRaw = (localStorage.getItem(SUB2API_EXPIRES_KEY) || '').trim();
+        var expiresMs = Number(expiresRaw);
+        return {
+          kind: 'sub2api',
+          token: t.trim(),
+          expiresAt: expiresRaw,
+          userId: '',
+          expired: Number.isSafeInteger(expiresMs)
+            && expiresMs > 0
+            && expiresMs < Date.now(),
+        };
+      }
+    } catch (_) { /* 私有模式等极端情况按未登录处理 */ }
+
+    var m = document.cookie.match(new RegExp('(?:^|;\\s*)' + NEWAPI_SESSION_COOKIE + '=([^;]+)'));
+    if (m) {
+      return {
+        kind: 'newapi-session',
+        token: decodeURIComponent(m[1]),
+        expiresAt: '',
+        userId: newapiUserId,
+      };
+    }
+
+    if (newapiUserId) {
+      try {
+        var raw = localStorage.getItem(NEWAPI_USER_KEY);
+        if (raw) {
+          var u = JSON.parse(raw);
+          if (u && typeof u.access_token === 'string' && u.access_token.trim()) {
+            return {
+              kind: 'newapi-access-token',
+              token: u.access_token.trim(),
+              expiresAt: '',
+              userId: newapiUserId,
+            };
+          }
+        }
+      } catch (_) { /* 值不完整时按未登录处理 */ }
+    }
+
+    // 现代版 new-api：会话在 httpOnly cookie、JWT 只在前端内存里，上面全部读不到。
+    // 检测只认非 httpOnly 的登录标志 cookie（零副作用）；token 点击时现铸 ——
+    // refresh 会轮换会话 cookie，多铸会触发站点的 reuse 判定连坐失效，绝不能轮询着铸。
+    if (document.cookie.match(new RegExp('(?:^|;\\s*)' + NEWAPI_HAS_SESSION_COOKIE + '=1'))) {
+      return { kind: 'newapi-access-token', token: '', expiresAt: '', userId: '', needsMint: true };
+    }
+    return null;
+  }
+
+  // 现代版 new-api：借同源 httpOnly 会话请站点铸一把全新 access token。
+  // 只在用户点击「打开 LoongPort」时调用一次 —— refresh 会轮换会话 cookie，
+  // 频繁铸会触发站点的 reuse 判定、把整个会话族连坐失效（真机实测），
+  // 所以检测用登录标志 cookie、铸币只此一次。
+  function mintNewapiToken() {
+    return fetch(NEWAPI_REFRESH_PATH, { method: 'POST', credentials: 'include' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (body) {
+        var d = body && body.data;
+        if (d && typeof d.access_token === 'string' && d.access_token.trim()) {
+          return {
+            token: d.access_token.trim(),
+            // new-api 这里是**秒**；消费端与展示层都按「>1e11 才是毫秒」归一。
+            expiresAt: d.access_expires_at > 0 ? String(d.access_expires_at) : '',
+          };
+        }
+        return null;
+      })
+      .catch(function () { return null; });
+  }
+
+  function render(creds) {
+    // 状态区互斥：轮询会在登录态出现/消失/换新时来回切，每次都归位。
+    // 已过期的凭据按「需要重新登录」处理 —— 移交过去也只会被客户端验证打回。
+    document.getElementById('status').hidden = true;
+    var usable = !!creds && !creds.expired;
+    document.getElementById('nologin').hidden = usable;
+    document.getElementById('ready').hidden = !usable;
+    if (!usable) {
+      document.getElementById('nologin-text').textContent = creds && creds.expired
+        ? '本站的登录态已过期。'
+        : '未检测到本站登录态。';
+      return;
+    }
+    document.getElementById('origin').textContent = location.origin;
+    document.getElementById('kind').textContent = creds.kind;
+    document.getElementById('preview').textContent = creds.needsMint
+      ? '点击时从本站会话现取'
+      : creds.token.slice(0, 8) + '…' + creds.token.slice(-4);
+    var expiresRow = document.getElementById('expires-row');
+    if (creds.expiresAt) {
+      // 归一展示（>1e11 是毫秒，否则按秒）：sub2api 存毫秒、new-api refresh 回秒。
+      // 原样随回调透传，归一留给消费端。
+      var n = Number(creds.expiresAt);
+      var ms = Number.isSafeInteger(n) && n > 0 ? (n > 1e11 ? n : n * 1000) : 0;
+      document.getElementById('expires').textContent = ms > 0
+        ? new Date(ms).toLocaleString()
+        : creds.expiresAt;
+    } else {
+      expiresRow.hidden = true;
+    }
+
+    document.getElementById('connect').addEventListener('click', function () {
+      // 显式用户点击（也是浏览器允许跳转自定义 scheme 所需的 user activation）。
+      if (creds.needsMint) {
+        var button = document.getElementById('connect');
+        button.disabled = true;
+        mintNewapiToken().then(function (minted) {
+          if (!minted) {
+            button.textContent = '获取凭据失败，请重试';
+            button.disabled = false;
+            return;
+          }
+          creds.token = minted.token;
+          creds.expiresAt = minted.expiresAt;
+          redirect(creds);
+        });
+        return;
+      }
+      redirect(creds);
+    });
+  }
+
+  // 拼回调并跳转（手工拼串而非 new URL()：非特殊 scheme 的解析行为各浏览器不一致）。
+  function redirect(creds) {
+    var params = [
+      'origin=' + encodeURIComponent(location.origin),
+      'state=' + encodeURIComponent(state),
+      'kind=' + encodeURIComponent(creds.kind),
+      'token=' + encodeURIComponent(creds.token),
+    ];
+    if (creds.expiresAt) params.push('expires_at=' + encodeURIComponent(creds.expiresAt));
+    if (creds.userId) params.push('user_id=' + encodeURIComponent(creds.userId));
+    location.href = CALLBACK_SCHEME + '?' + params.join('&');
+    document.getElementById('fallback').hidden = false;
+    document.getElementById('connect').disabled = true;
+  }
+
+  var localHost = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  if (location.protocol !== 'https:' && !localHost) {
+    document.getElementById('status').hidden = true;
+    document.getElementById('insecure').hidden = false;
+    return;
+  }
+
+  // 未登录时轮询检测：用户去登录页登完回到本页，无需手动刷新即可继续。
+  // 按值签名比较——readCreds 每次返回新对象，比身份会每秒误判一次变更；
+  // 初始哨兵取 null：未登录的签名是 ''，取值相同的话首次渲染会被跳过。
+  var signature = null;
+  function scan() {
+    var creds = readCreds();
+    var next = creds ? creds.kind + ':' + creds.token : '';
+    if (next !== signature) {
+      signature = next;
+      render(creds);
+    }
+  }
+  scan();
+  window.setInterval(scan, 1000);
+
+})();
+</script>
+</body>
+</html>

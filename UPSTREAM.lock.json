@@ -1,0 +1,18 @@
+{
+  "product": "SoloAPI Connect",
+  "version": "0.1.5",
+  "platform": "windows-x86_64",
+  "repository": "https://github.com/SailingLoong/LoongPort.git",
+  "ref": "v6.26.2",
+  "commit": "e8d636fe4fddcc22f5d44c9d153dc7f7f7ef7897",
+  "license": "MIT",
+  "researchTool": "rea-agents@6.4.0",
+  "siteOrigin": "https://api.soloapi.cc",
+  "documentation": "https://soloapi.cc/docs/",
+  "applicationId": "cc.soloapi.connect",
+  "dataDirectory": ".soloapi-connect",
+  "nativeToolchain": "1.95.0",
+  "nodeMajor": 24,
+  "packageManager": "pnpm@10.12.3",
+  "updateChannel": "disabled-until-own-signing-and-release-channel-exists"
+}

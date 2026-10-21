@@ -1,0 +1,102 @@
+# 两台 Windows 电脑同步与测试
+
+私有仓库：https://github.com/icejyzy0430/soloapi-connect
+
+本仓源码直接位于根目录，克隆后即可开发，不再需要从 Sub2API 仓库提取补丁。基线是 SoloAPI Connect 0.1.5。原电脑已有验证范围和未测项目见 [docs/BASELINE.md](docs/BASELINE.md)。
+
+## 备用机第一次下载
+
+安装 [Git for Windows](https://git-scm.com/downloads/win) 和 [GitHub CLI](https://cli.github.com/)，重新打开 PowerShell。登录 icejyzy0430，或登录已获本私有仓库授权的账号：
+
+```powershell
+gh auth login --hostname github.com --git-protocol https --web
+gh auth setup-git
+```
+
+在准备存放项目的目录运行下面命令；目标 SoloAPI-Connect 文件夹应尚不存在：
+
+```powershell
+git clone https://github.com/icejyzy0430/soloapi-connect.git SoloAPI-Connect
+Set-Location .\SoloAPI-Connect
+git status
+```
+
+两台电脑的磁盘和文件夹路径可以不同。克隆会自动绑定 origin，不需要再次 git init 或手动添加远程。登录采用浏览器授权，不把 token 放进仓库链接或聊天。[GitHub 认证说明](https://docs.github.com/en/get-started/git-basics/caching-your-github-credentials-in-git)
+
+## 先测试已有安装包
+
+只运行已有安装包不需要 Node、Rust 或 Visual Studio。下载私有仓库里的测试基线：
+
+```powershell
+gh release download v0.1.5-test.20261021 --repo icejyzy0430/soloapi-connect --pattern "*windows-x64-setup.exe" --pattern SHA256SUMS.txt --dir downloads
+Get-FileHash .\downloads\SoloAPI-Connect-0.1.5-windows-x64-setup.exe -Algorithm SHA256
+Get-Content .\downloads\SHA256SUMS.txt
+```
+
+核对哈希一致后，在资源管理器中运行 downloads/ 内的安装包。该包是未签名的内部测试版，缺少 WebView2 时安装过程需要联网。不要关闭系统安全防护来绕过检查。
+
+在备用机的 Codex 中打开这个仓库目录，将 [CODEX_TASK.md](CODEX_TASK.md) 的内容作为任务发送。测试清单在 [TEST_PLAN.md](TEST_PLAN.md)，报告模板在 [REPORT_TEMPLATE.md](REPORT_TEMPLATE.md)。登录由你在软件里完成。
+
+## 修改源码和重新构建
+
+已验证组合：Node 24、pnpm 10.12.3、Rust 1.95、MSVC 2022 和 Windows SDK。Rust 版本由 rust-toolchain.toml 固定。Windows 原生构建需要 Visual Studio Build Tools 的“使用 C++ 的桌面开发”组件与 WebView2；可让备用机上的助手按 [Tauri 官方准备说明](https://v2.tauri.app/start/prerequisites/) 检查和补齐。
+
+构建工具准备后，在仓库根目录执行：
+
+```powershell
+npx.cmd --yes pnpm@10.12.3 install --frozen-lockfile
+npm.cmd run tauri -- dev
+```
+
+上面启动开发窗口。真正的进程退出门禁与真实客户端接入应另用 Release 安装包验收。构建安装包（包括相关源码回归）：
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-windows.ps1
+```
+
+产物在 src-tauri/target/release/bundle/nsis/。ExecutionPolicy Bypass 仅作用于这一次 PowerShell 进程，不永久修改系统策略。
+
+可独立运行的检查：
+
+```powershell
+# 基础环境信息，不读取认证文件内容
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\collect-environment.ps1
+# 受控假进程，不调用模型、不修改真实客户端配置
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-regression.ps1 -Stage ProcessReaders
+# 已准备编译工具后执行源码回归
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-regression.ps1 -Stage Source -InstallDependencies
+```
+
+## 日常同步
+
+只接收 main 更新且本地没有修改时：
+
+```powershell
+git switch main
+git pull --ff-only
+```
+
+换电脑前，先在正在开发的电脑提交和推送。建议每项修复使用一条 codex/ 分支：
+
+```powershell
+git switch -c codex/test-pc-fixes
+git status --short
+git add -- "本次修改的文件路径"
+git diff --cached --stat
+git commit -m "fix: describe the client test fix"
+git push -u origin codex/test-pc-fixes
+```
+
+上面的文件路径是占位符，替换为实际文件；不要把整个用户目录或测试账号数据提交。另一台电脑接手这条分支：
+
+```powershell
+git fetch origin
+# 第一次接手此分支
+git switch --track origin/codex/test-pc-fixes
+# 已有本地同名分支时改用 git switch codex/test-pc-fixes
+git pull --ff-only
+```
+
+若需要用另一台电脑上尚未合入 main 的代码测试，必须切换到那条分支。完成验证后再合并到 main。切换或拉取遇到未提交修改/分叉时先处理，不用 reset --hard、clean -fd 或 force push 清除工作。git pull 只更新代码；依赖变化后重新安装，安装包需要重新构建或下载新的测试附件。
+
+本仓不会同步系统安装的软件、个人配置、登录状态、密钥或聊天历史。
