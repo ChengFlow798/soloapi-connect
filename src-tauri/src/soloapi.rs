@@ -417,6 +417,10 @@ fn output(mut command: Command) -> Result<String, String> {
 #[cfg(windows)]
 fn powershell(script: &str) -> Result<String, String> {
     let mut command = Command::new("powershell.exe");
+    // A GUI launched from PowerShell 7 inherits its module directory. Windows
+    // PowerShell 5.1 would then load incompatible Security/CimCmdlets modules.
+    // Let this child rebuild its own standard module path; do not change the user.
+    command.env_remove("PSModulePath");
     // Windows limits the entire command line to 32,767 UTF-16 code units.
     // Runtime readers are larger; keep the source in a temporary script instead.
     if script.encode_utf16().count() > 16_000 {
@@ -786,6 +790,14 @@ mod tests {
     fn long_runtime_reader_does_not_exceed_windows_command_line_limit() {
         let script = format!("Write-Output 'reader-ok'\n# {}", "x".repeat(40_000));
         assert_eq!(powershell(&script).unwrap(), "reader-ok");
+    }
+    #[cfg(windows)]
+    #[test]
+    fn windows_powershell_uses_compatible_security_module() {
+        assert_eq!(
+            powershell("$ErrorActionPreference='Stop'; Import-Module Microsoft.PowerShell.Security; (Get-Command Get-AuthenticodeSignature).Module.Version.Major").unwrap(),
+            "3"
+        );
     }
     #[test]
     fn refuses_running_and_unknown_process_state() {

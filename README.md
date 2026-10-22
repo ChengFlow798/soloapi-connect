@@ -1,4 +1,4 @@
-# SoloAPI Connect 0.1.6（测试候选）
+# SoloAPI Connect 0.1.7（测试候选）
 
 本仓为 SoloAPI Connect 独立私有客户端仓库，用于主电脑开发、备用机测试与代码同步。
 
@@ -7,7 +7,7 @@
 - **测试清单与报告：** [TEST_PLAN.md](TEST_PLAN.md)、[REPORT_TEMPLATE.md](REPORT_TEMPLATE.md)
 - **基线来源与未测范围：** [docs/BASELINE.md](docs/BASELINE.md)
 
-源码直接位于本仓根目录的 `src/`、`src-tauri/`，不需要原 Sub2API 工作区。0.1.5 基线包在本私有仓库的 [历史测试附件](https://github.com/icejyzy0430/soloapi-connect/releases/tag/v0.1.5-test.20261021) 中；本轮 0.1.6 候选包保存在本机 `test-results/workbuddy-dsh-implementation/package/`，尚未上传发布。
+源码直接位于本仓根目录的 `src/`、`src-tauri/`，不需要原 Sub2API 工作区。0.1.5 基线包在本私有仓库的 [历史测试附件](https://github.com/icejyzy0430/soloapi-connect/releases/tag/v0.1.5-test.20261021) 中；本轮 0.1.7 候选包保存在本机 `test-results/workbuddy-dsh-acceptance-20261022/package/`，尚未上传发布。
 
 SoloAPI 专用模型接入助手，Windows x64 测试版。提供 GPT / Codex、Claude Desktop、Claude Code、WorkBuddy 和官方 DeepSeek Harness 桌面版的模型接入；保留 macOS 平台代码，尚未提供经过实机验收的 macOS 安装包。
 
@@ -33,7 +33,7 @@ SoloAPI 专用模型接入助手，Windows x64 测试版。提供 GPT / Codex、
 
 ## 验收与来源
 
-测试包尚未签名。历史验证范围见 [docs/BASELINE.md](docs/BASELINE.md)；真实账号下五种客户端首条回复和干净测试电脑验收仍需完成。不要把“配置保存成功”当成真实客户端已收到回复。
+测试包尚未签名。历史验证范围见 [docs/BASELINE.md](docs/BASELINE.md)。WorkBuddy 与 DSH 的选定 GPT / Claude 组合已完成真实首条回复、文件工具调用和恢复，但部分 GPT 分组组合仍有 502/503 或续接失败，见 [真实调用报告](docs/test-reports/2026-10-22-workbuddy-dsh-live.md)。其他三种客户端的完整闭环、干净新电脑与所有分组覆盖仍需验收。
 
 基于 LoongPort v6.26.2 / CC Switch 接入实现，保留 MIT 许可及 README_UPSTREAM.md。构建套件使用 Node 24、pnpm 10.12.3、Rust 1.95、MSVC 2022 和 Windows SDK。
 
@@ -52,4 +52,4 @@ SoloAPI 专用模型接入助手，Windows x64 测试版。提供 GPT / Codex、
 
 官网后续联动见 [官网联动方案](docs/WEBSITE-INTEGRATION-PLAN.md)。本站配置仍通过原登录流程领取；这一版尚未替换官网的 CCS 入口。
 
-本轮验证范围与限制见 [0.1.6 验收报告](docs/test-reports/2026-10-22-workbuddy-dsh.md)。
+初版验证范围见 [0.1.6 验收报告](docs/test-reports/2026-10-22-workbuddy-dsh.md)。0.1.7 修复了 PowerShell 模块路径继承和 WorkBuddy 后台子进程定位问题，安装包及真实客户端验收见 [0.1.7 真实调用报告](docs/test-reports/2026-10-22-workbuddy-dsh-live.md)。

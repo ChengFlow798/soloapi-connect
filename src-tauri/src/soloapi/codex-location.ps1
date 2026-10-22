@@ -362,6 +362,14 @@ public static class SoloCodexLocation {
         public string role, executable, configDirectory, source, userDataDirectory, tokenProfile;
         public bool configExists, modelsExists;
     }
+    static bool SameImageParent(long parent, string executable) {
+        if(parent<=0 || parent>Int32.MaxValue)return false;
+        IntPtr handle=OpenProcess(0x1000,false,(int)parent);
+        if(handle==IntPtr.Zero)return false;
+        try{return String.Equals(Image(handle),executable,StringComparison.OrdinalIgnoreCase);}
+        catch(InvalidOperationException){return false;}
+        finally{CloseHandle(handle);}
+    }
     public static List<WBMatch> ScanWorkBuddy() {
         if (!Environment.Is64BitProcess) throw new InvalidOperationException("x64 host required");
         List<WBMatch> result = new List<WBMatch>();
@@ -385,11 +393,22 @@ public static class SoloCodexLocation {
                 if(handle==IntPtr.Zero || !IsWow64Process2(handle,out target,out native) || target!=0 || native!=0x8664) throw new InvalidOperationException("unsupported process architecture");
                 BasicInformation info=new BasicInformation();int returned;
                 if(query(handle,0,ref info,Marshal.SizeOf(typeof(BasicInformation)),out returned)<0 || info.pid.ToInt64()!=process.Id) throw new InvalidOperationException("process changed");
+                // Only the desktop main owns path evidence. Electron/CLI children
+                // can have large or scrubbed environments; keep them in the exit
+                // gate without reading their environment as a directory source.
+                if(SameImageParent(info.parent.ToInt64(),executable.ToString())) {
+                    result.Add(new WBMatch{pid=process.Id,parentPid=info.parent.ToInt64(),role="node-worker",executable=executable.ToString()});
+                    continue;
+                }
                 long parameters=Pointer(handle,info.peb.ToInt64()+0x20);
                 long env=Pointer(handle,parameters+0x80);
                 var args=Arguments(handle,parameters);
                 string role="desktop-main";
                 foreach(string arg in args) if(arg.StartsWith("--type=")) role=arg.Substring(7);
+                if(role!="desktop-main") {
+                    result.Add(new WBMatch{pid=process.Id,parentPid=info.parent.ToInt64(),role=role,executable=executable.ToString()});
+                    continue;
+                }
                 if(EnvironmentValue(handle,env,"ELECTRON_RUN_AS_NODE")=="1") role="node-worker";
                 string wb=EnvironmentValue(handle,env,"WORKBUDDY_CONFIG_DIR");
                 string cb=EnvironmentValue(handle,env,"CODEBUDDY_CONFIG_DIR");
