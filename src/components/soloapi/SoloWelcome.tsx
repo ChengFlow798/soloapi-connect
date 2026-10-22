@@ -3,71 +3,46 @@ import { invoke } from "@tauri-apps/api/core";
 import {
   ArrowRight,
   Check,
-  CheckCircle2,
-  Download,
   ExternalLink,
   Loader2,
   RefreshCw,
-  ShieldCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { relayApi, type RelayRow, type TierInfo } from "@/lib/api/relay";
+import { relayApi } from "@/lib/api/relay";
 import { settingsApi } from "@/lib/api/settings";
-import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
-import "./soloapi.css";
 import { ConfigLocationPanel } from "./ConfigLocationPanel";
 import {
   groupCategories,
-  modelsInCategory,
+  modelCategory,
   type GroupCategory,
 } from "./groupCategories";
+import "./soloapi.css";
 
 const SITE = "https://api.soloapi.cc";
-const targets = [
-  {
-    id: "codex",
-    name: "GPT / Codex",
-    sub: "ChatGPT 桌面端 · 推荐新手",
-    glyph: "✳",
-  },
+export const targets = [
+  { id: "codex", name: "GPT / Codex", sub: "桌面工作与编程", glyph: "✳" },
   {
     id: "claude-desktop",
     name: "Claude Desktop 桌面版",
-    sub: "Claude 桌面应用 · 专用桌面配置",
+    sub: "Claude 桌面应用",
     glyph: "✺",
   },
   {
     id: "claude",
     name: "Claude Code 命令行版",
-    sub: "终端与编辑器 · 独立的 Code 配置",
+    sub: "终端与编辑器",
     glyph: ">_",
   },
   {
     id: "workbuddy",
     name: "WorkBuddy",
-    sub: "腾讯桌面助手 · 自动定位配置",
+    sub: "导入分组完整模型列表",
     glyph: "W",
   },
-  {
-    id: "dsh",
-    name: "DeepSeek Harness",
-    sub: "官方 DSH 桌面版 · 自动定位配置",
-    glyph: "D",
-  },
+  { id: "dsh", name: "DeepSeek Harness", sub: "官方 DSH 桌面版", glyph: "D" },
 ] as const;
 type Target = (typeof targets)[number]["id"];
-const additional = (target: Target) =>
-  target === "workbuddy" || target === "dsh";
-const catalogApp = (target: Target) =>
-  additional(target)
-    ? ("codex" as const)
-    : (target as "codex" | "claude" | "claude-desktop");
-const listForTarget = (target: Target): Promise<RelayRow[]> =>
-  additional(target)
-    ? invoke("soloapi_desktop_groups")
-    : relayApi.listRelays(target);
-
 interface Readiness {
   installed: boolean;
   running: boolean;
@@ -75,251 +50,109 @@ interface Readiness {
   message: string;
   downloadUrl: string;
 }
-interface Probe {
-  success: boolean;
-  message: string;
+interface Group {
+  id: number;
+  name: string;
+  platform: string;
+  rateMultiplier: number;
+  models: string[];
+  targets: string[];
+}
+interface Account {
+  id: number;
+  label: string;
+  groups: Group[];
+  error: string | null;
+}
+interface Prepared {
+  providerId: string;
+  sourceApp: string;
   model: string;
+  models: string[];
+  keyCreated: boolean;
+}
+interface Connection {
+  id: string;
+  app: Target;
+  account: string;
+  group: string;
+  model: string;
+  modelCount: number;
+  status: string;
+  message: string;
+  running: boolean | null;
+}
+function errorText(e: unknown) {
+  return String(e instanceof Error ? e.message : e).replace(
+    /sk-[a-zA-Z0-9_-]+/g,
+    "[密钥已隐藏]",
+  );
 }
 
-function errorText(error: unknown) {
-  const value =
-    typeof error === "string"
-      ? error
-      : error && typeof error === "object" && "message" in error
-        ? String(error.message)
-        : "操作未完成，请重试。";
-  return value.replace(/sk-[a-zA-Z0-9_-]+/g, "[密钥已隐藏]");
+function TargetButtons({
+  app,
+  disabled,
+  choose,
+}: {
+  app?: Target;
+  disabled?: boolean;
+  choose: (app: Target) => void;
+}) {
+  return (
+    <div className="solo-targets" role="group" aria-label="选择接入软件">
+      {targets.map((t) => (
+        <button
+          key={t.id}
+          className={cn("solo-target", app === t.id && "selected")}
+          disabled={disabled}
+          onClick={() => choose(t.id)}
+          aria-pressed={app === t.id}
+        >
+          <span className="solo-glyph">{t.glyph}</span>
+          <strong>{t.name}</strong>
+          <small>{t.sub}</small>
+          <span className="solo-radio">
+            {app === t.id && <Check size={12} />}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
 }
 
 export function SoloWelcome() {
-  const cache = useQueryClient();
-  const [app, setApp] = useState<Target>("codex");
-  const [ready, setReady] = useState<Readiness | null>(null);
-  const [readinessError, setReadinessError] = useState("");
-  const [rows, setRows] = useState<RelayRow[]>([]);
-  const [selected, setSelected] = useState("");
-  const [category, setCategory] = useState<GroupCategory | "">("");
-  const [model, setModel] = useState("");
-  const [busy, setBusy] = useState("");
+  const [app, setApp] = useState<Target | null>(null);
+  const [connections, setConnections] = useState<Connection[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [saved, setSaved] = useState(false);
-  const [probe, setProbe] = useState<Probe | null>(null);
-  const [confirmed, setConfirmed] = useState(false);
-  const [restoreArmed, setRestoreArmed] = useState(false);
   const [notice, setNotice] = useState("");
-  const [locationToken, setLocationToken] = useState("");
-  const [writtenFiles, setWrittenFiles] = useState<string[]>([]);
-  const [pathRevision, setPathRevision] = useState(0);
-  const tiers = rows.flatMap((row) => row.tiers);
-  const tier = tiers.find((item) => item.providerId === selected);
-  const visibleTiers = category
-    ? tiers.filter((tier) => modelsInCategory(tier, category).length > 0)
-    : [];
-  const visibleModels =
-    tier && category ? modelsInCategory(tier, category) : [];
-  useEffect(() => {
-    const available = groupCategories.filter((c) =>
-      tiers.some((t) => modelsInCategory(t, c.id).length > 0),
-    );
-    if (!category && available.length === 1) setCategory(available[0].id);
-    if (category && !available.some((c) => c.id === category)) {
-      setCategory("");
-      setSelected("");
-      setModel("");
-    }
-  }, [rows, category]);
-
-  const loadRows = useCallback(async (target: Target) => {
-    const result = (await listForTarget(target)).filter(
-      (row) => row.siteOrigin === SITE,
-    );
-    setRows(result);
-    return result;
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    setNotice("");
-    setLocationToken("");
-    setWrittenFiles([]);
-    setRestoreArmed(false);
-    setReady(null);
-    setReadinessError("");
-    setRows([]);
-    setCategory("");
-    setSelected("");
-    setModel("");
-    setSaved(false);
-    setProbe(null);
-    setConfirmed(false);
-    setError("");
-    Promise.allSettled([
-      invoke<Readiness>("soloapi_preflight", { app }),
-      listForTarget(app),
-    ])
-      .then(([readiness, accounts]) => {
-        if (!cancelled) {
-          const failures: string[] = [];
-          if (readiness.status === "fulfilled") {
-            setReady(readiness.value);
-          } else {
-            setReadinessError(errorText(readiness.reason));
-            failures.push(errorText(readiness.reason));
-          }
-          if (accounts.status === "fulfilled") {
-            setRows(accounts.value.filter((row) => row.siteOrigin === SITE));
-          } else {
-            failures.push(errorText(accounts.reason));
-          }
-          setError(failures.join("；"));
-        }
-      })
-      .catch((error) => {
-        if (!cancelled) setError(errorText(error));
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [app]);
-
-  const run = async (label: string, action: () => Promise<void>) => {
-    setBusy(label);
-    setError("");
+  const reload = useCallback(async () => {
     try {
-      await action();
-    } catch (error) {
-      setError(errorText(error));
+      setConnections(await invoke<Connection[]>("soloapi_connections"));
+      setError("");
+    } catch (e) {
+      setError(errorText(e));
     } finally {
-      setBusy("");
+      setLoaded(true);
     }
-  };
-  const checkReady = async () => {
-    setReady(null);
-    setReadinessError("");
+  }, []);
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+  const open = async (id: string) => {
+    setBusy(true);
+    setError("");
     try {
-      const checked = await invoke<Readiness>("soloapi_preflight", { app });
-      setReady(checked);
-      return checked;
-    } catch (error) {
-      setReadinessError(errorText(error));
-      throw error;
+      await invoke("soloapi_open_connection", { id });
+      setNotice("已请求打开软件，无需再次配置。");
+      await reload();
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
     }
   };
-  const inspect = () =>
-    run("正在检测", async () => {
-      await checkReady();
-    });
-  const connect = () =>
-    run("请在弹出的 SoloAPI 页面完成注册或登录", async () => {
-      const result = await relayApi.importSite(SITE);
-      await relayApi.refresh(result.relayId, catalogApp(app));
-      await loadRows(app);
-      await cache.invalidateQueries();
-    });
-  const refresh = () =>
-    run("正在获取可用分组", async () => {
-      const accounts = await loadRows(app);
-      const failures: string[] = [];
-      for (const row of accounts) {
-        try {
-          await relayApi.refresh(row.id, catalogApp(app));
-        } catch (error) {
-          failures.push(errorText(error));
-        }
-      }
-      await loadRows(app);
-      if (failures.length) throw failures.join("；");
-    });
-  const chooseTier = (tier: TierInfo | undefined) => {
-    setSelected(tier?.providerId ?? "");
-    setModel(
-      tier && category
-        ? modelsInCategory(tier, category).includes(tier.model)
-          ? tier.model
-          : (modelsInCategory(tier, category)[0] ?? "")
-        : "",
-    );
-    setSaved(false);
-    setProbe(null);
-    setConfirmed(false);
-  };
-  const activate = () =>
-    run("正在检查并保存配置", async () => {
-      setSaved(false);
-      setProbe(null);
-      setConfirmed(false);
-      const checked = await checkReady();
-      if (!checked.canConfigure) throw checked.message;
-      if (!locationToken) throw "请先确认配置文件位置";
-      const result = await invoke<{ status: string; writtenFiles: string[] }>(
-        "soloapi_connect_client",
-        {
-          app,
-          providerId: selected,
-          model: model || null,
-          locationToken,
-          ...(additional(app) ? { sourceApp: tier?.appId } : {}),
-        },
-      ).catch((error) => {
-        setLocationToken("");
-        setPathRevision((value) => value + 1);
-        throw error;
-      });
-      if (result.status !== "switched")
-        throw "尚未应用配置，请完全退出软件后重新检测。";
-      setSaved(true);
-      setWrittenFiles(result.writtenFiles ?? []);
-      await loadRows(app);
-      await cache.invalidateQueries();
-    });
-  const verify = () =>
-    run("正在进行一次简短的真实调用", async () => {
-      setProbe(null);
-      setConfirmed(false);
-      setProbe(
-        await invoke<Probe>("soloapi_verify", {
-          app,
-          providerId: selected,
-          locationToken,
-          model,
-        }),
-      );
-    });
-  const restore = () =>
-    run("正在恢复首次接入前的配置", async () => {
-      setNotice(
-        await invoke<string>("soloapi_restore", { app, locationToken }),
-      );
-      setLocationToken("");
-      setPathRevision((value) => value + 1);
-      setSaved(false);
-      setProbe(null);
-      setConfirmed(false);
-      setRestoreArmed(false);
-      await cache.invalidateQueries();
-    });
-  const openClient = () =>
-    run("正在打开软件", async () => {
-      await invoke("soloapi_open_client", { app, locationToken });
-      setNotice(
-        app === "claude"
-          ? "已请求打开 Claude Code，请在新对话发送“你好”验证接入。"
-          : "已请求打开目标软件，请新建对话发送“你好”。",
-      );
-      await checkReady();
-    });
-  const step = confirmed
-    ? 5
-    : saved
-      ? 4
-      : !ready?.installed
-        ? 0
-        : !ready.canConfigure
-          ? 1
-          : !locationToken
-            ? 2
-            : 3;
-
   return (
     <div
       className="solo-welcome"
@@ -327,423 +160,525 @@ export function SoloWelcome() {
         const link = (event.target as HTMLElement).closest("a[href]");
         if (link) {
           event.preventDefault();
-          void run("正在打开页面", () =>
-            settingsApi.openExternal(link.getAttribute("href")!),
-          );
+          void settingsApi
+            .openExternal(link.getAttribute("href")!)
+            .catch((e) => setError(errorText(e)));
         }
       }}
     >
       <div className="solo-eyebrow">
         <span className="solo-dot" /> SOLOAPI CONNECT{" "}
-        <span className="solo-version">Windows 预览版</span>
+        <span className="solo-version">Windows 测试版</span>
       </div>
       <div className="solo-heading">
         <div>
-          <h1>从这里，开始你的 AI 工作。</h1>
-          <p>选好软件，登录 SoloAPI。密钥、模型和配置交给我们。</p>
+          <h1>{app ? "连接你的工作软件。" : "你的 AI 工作，从这里开始。"}</h1>
+          <p>
+            {app
+              ? "选好软件和分组，地址与密钥由 Connect 配置。"
+              : "已配置的软件直接打开。需要时，再更换分组或模型。"}
+          </p>
         </div>
-        <a
-          href="https://soloapi.cc/docs/"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
+        <a href="https://soloapi.cc/docs/">
           接入教程 <ExternalLink size={14} />
         </a>
       </div>
-      <div className="solo-progress" aria-label="接入进度">
-        {["检查安装", "自动定位", "完全退出", "导入配置", "打开使用"].map(
-          (title, index) => (
-            <div
-              key={title}
-              className={cn("solo-step", step >= index && "active")}
+      {app ? (
+        <ConnectionWizard
+          key={app}
+          app={app}
+          choose={setApp}
+          onBack={() => setApp(null)}
+          onDone={async (message) => {
+            setNotice(message);
+            setApp(null);
+            await reload();
+          }}
+        />
+      ) : (
+        <>
+          <div className="solo-home-toolbar">
+            <h2>已配置的软件</h2>
+            <Button
+              variant="outline"
+              disabled={busy}
+              onClick={() => void reload()}
             >
-              <span>
-                {step > index ? <Check size={14} /> : `0${index + 1}`}
-              </span>
-              {title}
-            </div>
-          ),
-        )}
-      </div>
-      <div className="solo-targets" role="group" aria-label="选择接入软件">
-        {targets.map((target) => (
-          <button
-            key={target.id}
-            className={cn("solo-target", app === target.id && "selected")}
-            disabled={!!busy}
-            onClick={() => setApp(target.id)}
-            aria-pressed={app === target.id}
-          >
-            <span className="solo-glyph">{target.glyph}</span>
-            <strong>{target.name}</strong>
-            <small>{target.sub}</small>
-            <span className="solo-radio">
-              {app === target.id && <Check size={12} />}
-            </span>
-          </button>
-        ))}
-      </div>
+              <RefreshCw size={14} /> 刷新状态
+            </Button>
+          </div>
+          {!loaded && <p className="solo-hint">正在读取已配置状态…</p>}
+          <div className="solo-connections">
+            {connections.map((c) => (
+              <section className="solo-panel solo-connection" key={c.id}>
+                <div className="solo-connection-title">
+                  <h3>{targets.find((t) => t.id === c.app)?.name ?? c.app}</h3>
+                  <span
+                    className={cn(
+                      "solo-status",
+                      ["enabled", "modelsAdded"].includes(c.status) && "ok",
+                    )}
+                  >
+                    {(
+                      {
+                        enabled: "配置已启用",
+                        modelsAdded: "模型已添加",
+                        changed: "配置已改变",
+                        unknown: "暂时无法确认",
+                      } as Record<string, string>
+                    )[c.status] ?? "暂时无法确认"}
+                  </span>
+                </div>
+                <p className="solo-connection-group">{c.group}</p>
+                <p className="solo-hint">
+                  {c.account}
+                  {c.account && " · "}
+                  {c.app === "workbuddy"
+                    ? `${c.modelCount} 个模型，进入软件自行选择`
+                    : c.model}
+                </p>
+                <p>{c.message}</p>
+                <p className="solo-hint">
+                  {c.running === null
+                    ? "运行状态暂不可确认"
+                    : c.running
+                      ? "软件正在运行"
+                      : "软件未运行"}
+                </p>
+                <div className="solo-actions">
+                  <Button disabled={busy} onClick={() => void open(c.id)}>
+                    打开使用 <ArrowRight size={14} />
+                  </Button>
+                  <Button
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => setApp(c.app)}
+                  >
+                    更换配置 / 恢复
+                  </Button>
+                </div>
+              </section>
+            ))}
+          </div>
+          {loaded && connections.length === 0 && (
+            <p className="solo-notice">
+              还没有已保存的接入记录。选择软件完成首次配置，之后会显示在这里。
+            </p>
+          )}
+          <div className="solo-home-toolbar">
+            <h2>添加软件</h2>
+          </div>
+          <TargetButtons choose={setApp} disabled={busy} />
+        </>
+      )}
+      {notice && !app && (
+        <p className="solo-notice" role="status">
+          {notice}
+        </p>
+      )}
+      {error && (
+        <p className="solo-error" role="alert">
+          {error}
+        </p>
+      )}
+      <footer className="solo-footer">
+        密钥保存在本机加密存储中。配置前自动备份，支持恢复。
+      </footer>
+    </div>
+  );
+}
+
+function ConnectionWizard({
+  app,
+  choose,
+  onBack,
+  onDone,
+}: {
+  app: Target;
+  choose: (app: Target) => void;
+  onBack: () => void;
+  onDone: (message: string) => Promise<void>;
+}) {
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [ready, setReady] = useState<Readiness | null>(null);
+  const [category, setCategory] = useState<GroupCategory | "">("");
+  const [selected, setSelected] = useState("");
+  const [prepared, setPrepared] = useState<Prepared | null>(null);
+  const [model, setModel] = useState("");
+  const [token, setToken] = useState("");
+  const [revision, setRevision] = useState(0);
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const [restoreArmed, setRestoreArmed] = useState(false);
+  const groups = accounts.flatMap((a) =>
+    a.groups
+      .filter((g) => g.targets.includes(app))
+      .map((g) => ({
+        ...g,
+        accountId: a.id,
+        account: a.label,
+        value: `${a.id}:${g.id}`,
+      })),
+  );
+  const visible = groups.filter(
+    (g) =>
+      category &&
+      (!g.models.length || g.models.some((m) => modelCategory(m) === category)),
+  );
+  const selectedGroup = groups.find((g) => g.value === selected);
+  const visibleModels =
+    prepared?.models.filter(
+      (m) => !category || modelCategory(m) === category,
+    ) ?? [];
+  const run = async (label: string, work: () => Promise<void>) => {
+    setBusy(label);
+    setError("");
+    try {
+      await work();
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy("");
+    }
+  };
+  const refresh = async () => {
+    setAccounts(await invoke<Account[]>("soloapi_catalog"));
+    setSelected("");
+    setPrepared(null);
+    setModel("");
+  };
+  useEffect(() => {
+    let active = true;
+    void Promise.allSettled([
+      invoke<Readiness>("soloapi_preflight", { app }),
+      invoke<Account[]>("soloapi_catalog"),
+    ]).then(([r, a]) => {
+      if (!active) return;
+      if (r.status === "fulfilled") setReady(r.value);
+      if (a.status === "fulfilled") setAccounts(a.value);
+      setError(
+        [r, a]
+          .filter((v) => v.status === "rejected")
+          .map((v) => errorText((v as PromiseRejectedResult).reason))
+          .join("；"),
+      );
+    });
+    return () => {
+      active = false;
+    };
+  }, [app]);
+  const selectGroup = (value: string) =>
+    void run("正在读取所选分组模型", async () => {
+      setSelected(value);
+      setPrepared(null);
+      setModel("");
+      const g = groups.find((g) => g.value === value);
+      if (!g) return;
+      const result = await invoke<Prepared>("soloapi_prepare_group", {
+        app,
+        relayId: g.accountId,
+        groupId: g.id,
+      });
+      setPrepared(result);
+      let choices = result.models.filter(
+        (m) => !category || modelCategory(m) === category,
+      );
+      if (!choices.length && result.models.length) {
+        setCategory(modelCategory(result.models[0]));
+        choices = result.models;
+      }
+      setModel(
+        choices.includes(result.model) ? result.model : (choices[0] ?? ""),
+      );
+      setAccounts((rows) =>
+        rows.map((a) =>
+          a.id !== g.accountId
+            ? a
+            : {
+                ...a,
+                groups: a.groups.map((item) =>
+                  item.id === g.id ? { ...item, models: result.models } : item,
+                ),
+              },
+        ),
+      );
+    });
+  const apply = () =>
+    void run("正在备份并配置", async () => {
+      const check = await invoke<Readiness>("soloapi_preflight", { app });
+      setReady(check);
+      if (!check.canConfigure) throw check.message;
+      if (!token || !prepared || !model || !selectedGroup)
+        throw "请完成位置识别并选择分组和模型";
+      let result: { status: string; connectionId: string };
+      try {
+        result = await invoke("soloapi_connect_client", {
+          app,
+          providerId: prepared.providerId,
+          sourceApp: prepared.sourceApp,
+          model,
+          locationToken: token,
+        });
+      } catch (e) {
+        setToken("");
+        setRevision((v) => v + 1);
+        throw e;
+      }
+      if (result.status !== "switched" || !result.connectionId)
+        throw "尚未确认配置完成，请保留提示并重试";
+      let message =
+        app === "workbuddy"
+          ? "完整模型列表已添加。进入 WorkBuddy 选择需要的模型即可。"
+          : "配置已启用，新建对话即可使用。";
+      try {
+        await invoke("soloapi_open_connection", { id: result.connectionId });
+      } catch (e) {
+        message += ` 配置已保留，启动暂未完成：${errorText(e)}`;
+      }
+      await onDone(message);
+    });
+  const restore = () =>
+    void run("正在恢复原配置", async () => {
+      await onDone(
+        await invoke<string>("soloapi_restore", { app, locationToken: token }),
+      );
+    });
+  return (
+    <>
+      <Button variant="ghost" disabled={!!busy} onClick={onBack}>
+        ← 返回已配置软件
+      </Button>
+      <TargetButtons app={app} disabled={!!busy} choose={choose} />
       <div className="solo-layout">
         <div className="solo-workflow">
           <section className="solo-panel">
             <div className="solo-panel-title">
               <span>01</span>
-              <h2>检查软件安装与运行状态</h2>
+              <h2>检查软件与配置位置</h2>
               <Button
                 variant="ghost"
-                size="sm"
                 disabled={!!busy}
-                onClick={inspect}
+                onClick={() =>
+                  void run("正在检测", async () =>
+                    setReady(await invoke("soloapi_preflight", { app })),
+                  )
+                }
               >
-                <RefreshCw size={14} className="mr-2" />
                 重新检测
               </Button>
             </div>
-            <div className={cn("solo-state", ready?.canConfigure && "ok")}>
-              <ShieldCheck size={20} />
-              <p>
-                {ready?.message ??
-                  (readinessError
-                    ? "无法确认软件状态，请点击重新检测。"
-                    : "正在检查软件安装与后台进程…")}
-              </p>
-            </div>
+            <p className={cn("solo-state", ready?.canConfigure && "ok")}>
+              {ready?.message ?? "正在检查软件安装与后台进程…"}
+            </p>
             {ready && !ready.installed && (
-              <a
-                className="solo-link-button"
-                href={ready.downloadUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <Download size={16} />
-                前往官方安装页面
-                <ArrowRight size={16} />
+              <a className="solo-link-button" href={ready.downloadUrl}>
+                前往官方安装页面 <ExternalLink size={14} />
               </a>
-            )}
-            {app === "claude" && (
-              <p className="solo-hint">
-                按官方页面安装 Claude
-                Code。点击下面的自动识别按钮即可打开，终端由助手准备；识别完成后保存工作并退出相关会话，无需输入配置命令。
-              </p>
             )}
             {app === "claude-desktop" && (
               <p className="solo-hint">
-                此选项配置 Claude Desktop 桌面应用，与 Claude Code
-                命令行版分开保存。请使用支持第三方网关的桌面版本。不同版本的
-                Chat、Code、Cowork
-                功能范围可能不同，最后需要在实际使用的页面发一条消息确认。
+                使用支持第三方网关的 Claude Desktop。当前直连方式展示其接受的
+                Claude 模型。
               </p>
             )}
           </section>
           <ConfigLocationPanel
-            key={`${app}-${pathRevision}`}
+            key={`${app}:${revision}`}
             app={app}
             canConfirm={!!ready?.canConfigure}
             busy={!!busy}
-            token={locationToken}
-            checkedFiles={writtenFiles}
+            token={token}
+            checkedFiles={[]}
+            onConfirmed={setToken}
             onBusy={setBusy}
             onReadiness={setReady}
-            onConfirmed={(token) => {
-              setLocationToken(token);
-              setSaved(false);
-              setProbe(null);
-              setConfirmed(false);
-              setWrittenFiles([]);
-            }}
           />
           <section className="solo-panel">
             <div className="solo-panel-title">
-              <span>04</span>
-              <h2>连接你的 SoloAPI 账户</h2>
-              {rows.length > 0 && (
-                <CheckCircle2 size={18} className="text-emerald-600" />
-              )}
+              <span>02</span>
+              <h2>登录 SoloAPI</h2>
             </div>
             <p className="solo-hint">
-              注册、登录和充值都在 SoloAPI
-              完成。登录后自动准备可用分组的密钥；已存在的密钥会复用。
+              使用官网注册、充值的同一账号。只有选定分组时才申请或复用对应 Key。
             </p>
             <div className="solo-actions">
-              <Button disabled={!!busy} onClick={connect}>
-                {rows.length ? "登录其他账户 / 重新登录" : "注册或登录 SoloAPI"}
-                <ArrowRight size={15} className="ml-2" />
-              </Button>
-              {rows.length > 0 && (
-                <Button variant="outline" disabled={!!busy} onClick={refresh}>
-                  刷新分组
-                </Button>
-              )}
-              <a
-                href={`${SITE}/purchase`}
-                target="_blank"
-                rel="noopener noreferrer"
+              <Button
+                disabled={!!busy}
+                onClick={() =>
+                  void run("请在 SoloAPI 页面完成登录", async () => {
+                    await relayApi.importSite(SITE);
+                    await refresh();
+                  })
+                }
               >
-                充值 / 查看套餐 ↗
-              </a>
+                {accounts.length
+                  ? "登录其他账户 / 重新登录"
+                  : "注册或登录 SoloAPI"}
+              </Button>
+              <Button
+                variant="outline"
+                disabled={!!busy}
+                onClick={() => void run("正在刷新分组", refresh)}
+              >
+                刷新分组
+              </Button>
+              <a href={`${SITE}/purchase`}>充值 / 查看套餐 ↗</a>
             </div>
-            {rows.length > 0 && (
-              <div className="solo-account">
-                {rows.map((row) => (
-                  <span key={row.id}>{row.accountLabel || row.siteName}</span>
-                ))}
-              </div>
-            )}
-            {rows.length > 0 && tiers.length === 0 && (
-              <p className="solo-notice">
-                当前没有此软件可用的分组。请检查站点余额、套餐和模型权限，然后刷新。不要重复创建密钥。
+            {accounts.map((a) => (
+              <p className="solo-hint" key={a.id}>
+                {a.label}
+                {a.error && `：${errorText(a.error)}`}
               </p>
-            )}
+            ))}
           </section>
           <section className="solo-panel">
             <div className="solo-panel-title">
-              <span>04</span>
-              <h2>选择分组，一键接入</h2>
+              <span>03</span>
+              <h2>选择分组{app !== "workbuddy" && "和模型"}</h2>
             </div>
-            {(app === "claude" || app === "claude-desktop") && (
-              <p className="solo-hint">
-                所有 Claude 分组都可导入 Claude Desktop 和 Claude Code。
-                两端共用分组密钥，分别保存配置；选择这里的目标软件后接入即可。
-              </p>
-            )}
             <div className="solo-categories" aria-label="模型大类">
               {groupCategories.map((c) => {
-                const count = tiers.filter(
-                  (t) => modelsInCategory(t, c.id).length > 0,
+                const count = groups.filter(
+                  (g) =>
+                    !g.models.length ||
+                    g.models.some((m) => modelCategory(m) === c.id),
                 ).length;
                 return (
                   <button
-                    type="button"
                     key={c.id}
+                    disabled={!!busy || !count}
                     aria-pressed={category === c.id}
-                    disabled={!!busy || count === 0}
                     onClick={() => {
                       setCategory(c.id);
                       setSelected("");
+                      setPrepared(null);
                       setModel("");
-                      setSaved(false);
-                      setProbe(null);
-                      setConfirmed(false);
                     }}
                   >
                     <strong>{c.name}</strong>
                     <small>
-                      {count ? `${count} 个可选分组` : "暂无兼容分组"}
+                      {count ? `${count} 个分组可查看` : "暂无可选分组"}
                     </small>
                   </button>
                 );
               })}
             </div>
-            {!category && tiers.length > 0 && (
-              <p className="solo-hint">
-                先选模型大类，再选择该类的小分组和模型。
-              </p>
-            )}
-            <div className="solo-fields">
+            <div className="solo-selects">
               <label>
-                可用分组
+                小分组
                 <select
-                  aria-label="可用分组"
-                  disabled={!!busy || !visibleTiers.length}
+                  aria-label="小分组"
                   value={selected}
-                  onChange={(event) =>
-                    chooseTier(
-                      tiers.find(
-                        (tier) => tier.providerId === event.target.value,
-                      ),
-                    )
-                  }
+                  disabled={!!busy || !category}
+                  onChange={(e) => selectGroup(e.target.value)}
                 >
-                  <option value="">
-                    {!tiers.length
-                      ? "登录后自动获取"
-                      : !category
-                        ? "请先选择模型大类"
-                        : "选择你要使用的小分组"}
-                  </option>
-                  {visibleTiers.map((tier) => (
-                    <option key={tier.providerId} value={tier.providerId}>
-                      {tier.displayName || tier.groupName}
-                      {tier.rateMultiplier !== null
-                        ? ` · ${tier.rateMultiplier}×`
-                        : ""}
+                  <option value="">选择分组</option>
+                  {visible.map((g) => (
+                    <option key={g.value} value={g.value}>
+                      {g.name}
+                      {accounts.length > 1 ? ` · ${g.account}` : ""} ·{" "}
+                      {g.rateMultiplier}×
                     </option>
                   ))}
                 </select>
               </label>
-              <label>
-                模型
-                <select
-                  aria-label="模型"
-                  disabled={
-                    !!busy || !tier || (app !== "codex" && !additional(app))
-                  }
-                  value={model}
-                  onChange={(event) => {
-                    setModel(event.target.value);
-                    setSaved(false);
-                    setProbe(null);
-                    setConfirmed(false);
-                  }}
-                >
-                  <option value="">跟随分组可用模型</option>
-                  {visibleModels.map((model) => (
-                    <option key={model}>{model}</option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <p className="solo-hint">
-              请先保存工作并完全退出目标软件。配置前会再次检查后台进程，并保留原配置备份；检查未通过时不会强行写入。
-            </p>
-            <Button
-              className="solo-primary"
-              disabled={
-                !!busy ||
-                !tier ||
-                !model ||
-                !ready?.canConfigure ||
-                !locationToken
-              }
-              onClick={activate}
-            >
-              {saved ? (
-                <CheckCircle2 size={17} className="mr-2" />
-              ) : (
-                <ShieldCheck size={17} className="mr-2" />
-              )}
-              {saved ? "配置已保存 · 可重新应用" : "安全检查并一键接入"}
-            </Button>
-            {writtenFiles.length > 0 && (
-              <div className="solo-location-files">
-                <p>导入完成，已重新读取检查以下文件：</p>
-                {writtenFiles.map((path) => (
-                  <code key={path}>{path}</code>
-                ))}
-              </div>
-            )}
-          </section>
-          <section className={cn("solo-panel", !saved && "solo-muted")}>
-            <div className="solo-panel-title">
-              <span>05</span>
-              <h2>打开软件，开始使用</h2>
-              {confirmed && (
-                <CheckCircle2 size={18} className="text-emerald-600" />
+              {app !== "workbuddy" && (
+                <label>
+                  模型
+                  <select
+                    aria-label="模型"
+                    value={model}
+                    disabled={!!busy || !prepared}
+                    onChange={(e) => setModel(e.target.value)}
+                  >
+                    <option value="">选择模型</option>
+                    {visibleModels.map((m) => (
+                      <option key={m} value={m}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
+                </label>
               )}
             </div>
-            <p className="solo-hint">
-              配置完成后即可打开客户端。也可发送简短测试，检查
-              Key、分组和模型；此操作会产生少量 API 用量。
-            </p>
-            <Button
-              variant="outline"
-              disabled={!!busy || !saved}
-              onClick={verify}
-            >
-              发送测试消息
-            </Button>
-            {probe && (
-              <div
-                role="status"
-                className={cn("solo-state mt-4", probe.success && "ok")}
-              >
-                <p>{probe.message}</p>
-              </div>
-            )}
-            {saved && (
-              <div className="solo-final">
+            {app === "workbuddy" && prepared && (
+              <div className="solo-model-list">
                 <p>
-                  重新打开{" "}
-                  <strong>{targets.find((t) => t.id === app)?.name}</strong>
-                  ，新建对话并发送“你好”。
-                  {app === "codex" &&
-                    "首次接入会自动准备 API 登录配置；若仍出现登录页，请先检查软件版本，并按本站教程排查。"}
+                  将导入此分组全部 {prepared.models.length} 个文本模型，进入
+                  WorkBuddy 后自行选择。
+                </p>
+                <details>
+                  <summary>查看完整模型列表</summary>
+                  <ul>
+                    {prepared.models.map((m) => (
+                      <li key={m}>{m}</li>
+                    ))}
+                  </ul>
+                </details>
+              </div>
+            )}
+            {!prepared && (
+              <p className="solo-hint">
+                选定分组后读取准确模型目录；已有 Key 会复用，刷新不会删除 Key。
+              </p>
+            )}
+            <Button
+              disabled={
+                !!busy || !ready?.canConfigure || !token || !prepared || !model
+              }
+              onClick={apply}
+            >
+              配置并打开 <ArrowRight size={15} />
+            </Button>
+          </section>
+          <section className="solo-recovery">
+            <Button
+              variant="ghost"
+              disabled={!!busy || !token}
+              onClick={() => setRestoreArmed(!restoreArmed)}
+            >
+              恢复首次接入前的配置
+            </Button>
+            {restoreArmed && (
+              <>
+                <p>
+                  仅恢复这个软件在当前目录的原配置，不删除远端
+                  Key。请先保存工作并完全退出软件。
                 </p>
                 <Button
                   variant="outline"
-                  disabled={!!busy}
-                  onClick={openClient}
+                  disabled={!!busy || !token}
+                  onClick={restore}
                 >
-                  打开目标软件
+                  确认恢复原配置
                 </Button>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={confirmed}
-                    onChange={(event) => setConfirmed(event.target.checked)}
-                  />
-                  我已在目标软件收到回复
-                </label>
-              </div>
-            )}
-            {confirmed && (
-              <p className="solo-complete">
-                接入完成。以后打开软件就能继续使用。
-              </p>
+              </>
             )}
           </section>
         </div>
-        <aside className="solo-aside">
-          <div className="solo-side-mark">
-            S<span>↗</span>
-          </div>
-          <h3>
-            少一点配置，
-            <br />
-            多一点开始。
-          </h3>
+        <aside className="solo-panel solo-help">
+          <h2>只需选好软件和分组</h2>
           <p>
-            你只需要一个 SoloAPI 账户。无需自己寻找配置文件，也不用记接口地址。
+            首次启动软件后，Connect
+            会自动识别实际目录。保存工作并退出软件后，再写入配置。
           </p>
-          <div className="solo-side-divider" />
-          <h4>已有配置也能放心接入</h4>
           <p>
-            写入前检查运行状态，保留备份。需要恢复时，可使用下面的“恢复原配置”。
+            配置完成返回首页。下次直接打开使用，无需重新申请 Key 或再次配置。
           </p>
-          <h4>卡在哪一步了？</h4>
-          <p>保留错误提示，联系 SoloAPI 客服。不要发送完整 API Key。</p>
-          <a
-            href="https://soloapi.cc/docs/"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            查看图文教程 ↗
-          </a>
-          <span className="solo-support">交流 QQ 群 · 563378586</span>
+          <p>同一分组的 Key 可以复用，软件之间的配置和备份分别保存。</p>
         </aside>
       </div>
-      <div className="solo-recovery">
-        <button
-          disabled={!!busy || !locationToken}
-          onClick={() => setRestoreArmed(!restoreArmed)}
-        >
-          恢复原配置
-        </button>
-        {restoreArmed && (
-          <div>
-            <p>
-              将所选软件恢复到首次接入前，包括当时的模型和登录配置。请先完全退出目标软件；恢复前也会加密备份当前状态。
-            </p>
-            <Button variant="outline" disabled={!!busy} onClick={restore}>
-              确认恢复首次接入前配置
-            </Button>
-          </div>
-        )}
-        {notice && <p role="status">{notice}</p>}
-      </div>
-      {(busy || error) && (
-        <div
-          className={cn("solo-feedback", error && "error")}
-          role={error ? "alert" : "status"}
-        >
-          {busy && <Loader2 size={16} className="animate-spin" />}
-          {error || busy}
-        </div>
+      {busy && (
+        <p className="solo-notice" role="status">
+          <Loader2 className="animate-spin inline mr-2" size={16} />
+          {busy}
+        </p>
       )}
-      <footer className="solo-footer">
-        <span>SoloAPI 专用接入客户端</span>
-        <span>基于 LoongPort · CC Switch 开源能力</span>
-      </footer>
-    </div>
+      {error && (
+        <p className="solo-error" role="alert">
+          {error}
+        </p>
+      )}
+    </>
   );
 }

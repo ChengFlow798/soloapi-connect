@@ -54,6 +54,121 @@
   background: #f7f8f4;
 }
 
+.solo-home-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 28px 0 16px;
+}
+.solo-home-toolbar h2 {
+  font-size: 18px;
+  font-weight: 650;
+}
+.solo-connections {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.solo-connection {
+  min-width: 0;
+}
+.solo-connection-title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.solo-connection-title h3 {
+  font-size: 18px;
+  font-weight: 650;
+}
+.solo-status {
+  font-size: 11px;
+  white-space: nowrap;
+  border-radius: 14px;
+  padding: 4px 9px;
+  color: #886023;
+  background: #f7efdc;
+}
+.solo-status.ok {
+  color: #256655;
+  background: #e3f1e9;
+}
+.solo-connection-group {
+  margin-top: 18px;
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.solo-connection > p {
+  line-height: 1.8;
+  font-size: 13px;
+}
+.solo-connection .solo-actions {
+  margin-top: 18px;
+}
+.solo-model-list {
+  margin: 16px 0;
+  padding: 14px;
+  border-radius: 10px;
+  background: #f2f6f2;
+  font-size: 13px;
+  line-height: 1.8;
+}
+.solo-model-list summary {
+  cursor: pointer;
+  color: #31584f;
+}
+.solo-model-list ul {
+  max-height: 220px;
+  overflow: auto;
+  list-style: disc;
+  padding-left: 20px;
+  overflow-wrap: anywhere;
+}
+.solo-selects {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 18px 0;
+}
+.solo-selects label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+}
+.solo-selects select {
+  width: 100%;
+  min-width: 0;
+  padding: 11px;
+  border: 1px solid #d9e4df;
+  border-radius: 8px;
+  background: white;
+}
+.solo-help {
+  align-self: start;
+  line-height: 1.9;
+}
+.solo-help h2 {
+  font-weight: 650;
+  margin-bottom: 14px;
+}
+.solo-help p {
+  margin-bottom: 14px;
+  font-size: 13px;
+  color: #6d7c72;
+}
+@media (max-width: 800px) {
+  .solo-connections {
+    grid-template-columns: 1fr;
+  }
+  .solo-selects {
+    grid-template-columns: 1fr;
+  }
+}
+
 .solo-recovery {
   margin: 20px 0;
   color: #6d7c72;

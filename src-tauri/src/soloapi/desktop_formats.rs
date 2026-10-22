@@ -133,6 +133,61 @@ pub(super) fn workbuddy(
     serde_json::to_vec_pretty(&root).map_err(|_| "WorkBuddy 配置生成失败".into())
 }
 
+/// Import the complete selected group's text catalog. Only entries tagged by
+/// this bulk importer are removed on a later group switch; other vendors remain.
+pub(super) fn workbuddy_models(
+    original: Option<&[u8]>,
+    models: &[String],
+    key: &str,
+    group: &str,
+) -> Result<Vec<u8>, String> {
+    if models.is_empty() || models.iter().any(|m| !text_model(m)) {
+        return Err("分组没有可导入的完整文本模型目录".into());
+    }
+    let mut root: Value = match original {
+        Some(bytes) => serde_json::from_slice(bytes).map_err(|_| "WorkBuddy 模型配置格式有误")?,
+        None => json!([]),
+    };
+    let entries = if root.is_array() {
+        root.as_array_mut()
+    } else {
+        root.get_mut("models").and_then(Value::as_array_mut)
+    }
+    .ok_or("WorkBuddy 模型配置格式不受支持")?;
+    let removed: Vec<_> = entries
+        .iter()
+        .filter(|e| e["soloapiConnectManaged"] == true)
+        .filter_map(|e| e["id"].as_str().map(str::to_string))
+        .collect();
+    entries.retain(|e| e["soloapiConnectManaged"] != true);
+    if let Some(available) = root
+        .get_mut("availableModels")
+        .and_then(Value::as_array_mut)
+    {
+        available.retain(|v| v.as_str().is_none_or(|id| !removed.iter().any(|m| m == id)));
+    }
+    let mut bytes = serde_json::to_vec(&root).map_err(|_| "WorkBuddy 配置生成失败")?;
+    for model in models {
+        bytes = workbuddy(Some(&bytes), model, key, group)?;
+    }
+    let mut root: Value = serde_json::from_slice(&bytes).map_err(|_| "WorkBuddy 配置生成失败")?;
+    let entries = if root.is_array() {
+        root.as_array_mut()
+    } else {
+        root.get_mut("models").and_then(Value::as_array_mut)
+    }
+    .ok_or("WorkBuddy 配置生成失败")?;
+    for entry in entries {
+        if entry["id"]
+            .as_str()
+            .is_some_and(|id| models.iter().any(|m| m == id))
+        {
+            entry["soloapiConnectManaged"] = json!(true);
+        }
+    }
+    serde_json::to_vec_pretty(&root).map_err(|_| "WorkBuddy 配置生成失败".into())
+}
+
 fn yaml_has_explicit_tag(text: &str) -> bool {
     for line in text.lines() {
         let mut single = false;
@@ -419,6 +474,39 @@ mod tests {
         let v: Value = serde_json::from_slice(&out).unwrap();
         assert!(v.is_array());
         assert_eq!(v[0]["url"], "https://api.soloapi.cc/v1/chat/completions");
+    }
+
+    #[test]
+    fn soloapi_workbuddy_bulk_switch_replaces_only_owned_models() {
+        let original = br#"{"models":[{"id":"other","url":"https://other.test","apiKey":"keep"}],"availableModels":["other"],"keep":true}"#;
+        let first = workbuddy_models(
+            Some(original),
+            &[
+                "gpt-one".into(),
+                "claude-sonnet-4-6".into(),
+                "deepseek-v4-pro".into(),
+            ],
+            "group-one",
+            "First",
+        )
+        .unwrap();
+        let v: Value = serde_json::from_slice(&first).unwrap();
+        assert_eq!(v["models"].as_array().unwrap().len(), 4);
+        assert_eq!(v["models"][0]["apiKey"], "keep");
+        assert!(v["models"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .skip(1)
+            .all(|m| m["apiKey"] == "group-one"));
+        let second =
+            workbuddy_models(Some(&first), &["gpt-two".into()], "group-two", "Second").unwrap();
+        let v: Value = serde_json::from_slice(&second).unwrap();
+        assert_eq!(v["models"].as_array().unwrap().len(), 2);
+        assert_eq!(v["availableModels"], json!(["other", "gpt-two"]));
+        assert_eq!(v["keep"], true);
+        assert!(workbuddy_models(Some(original), &["other".into()], "new", "Collision").is_err());
+        assert!(workbuddy_models(None, &["gpt-image-2".into()], "new", "Images").is_err());
     }
     #[test]
     fn dsh_merges_providers_and_keeps_credentials_out_of_patch() {

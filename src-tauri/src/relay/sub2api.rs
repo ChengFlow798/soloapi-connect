@@ -336,6 +336,12 @@ impl Group {
 #[derive(Debug, Clone, Deserialize, Default)]
 pub struct ApiKey {
     pub id: i64,
+    #[serde(default)]
+    pub user_id: Option<i64>,
+    #[serde(default)]
+    pub group_id: Option<i64>,
+    #[serde(default)]
+    pub expires_at: Option<chrono::DateTime<chrono::Utc>>,
     pub key: String,
     #[serde(default)]
     pub name: String,
@@ -357,11 +363,33 @@ pub struct ApiKey {
     pub rate_limit_7d: f64,
     /// 当前窗口的起点（epoch 秒）。`None` = 这个窗口还没开始过（没用过）。
     #[serde(default)]
+    #[serde(deserialize_with = "deserialize_key_window_start")]
     pub window_5h_start: Option<f64>,
     #[serde(default)]
+    #[serde(deserialize_with = "deserialize_key_window_start")]
     pub window_1d_start: Option<f64>,
     #[serde(default)]
+    #[serde(deserialize_with = "deserialize_key_window_start")]
     pub window_7d_start: Option<f64>,
+}
+
+// Current SoloAPI user DTOs return RFC3339 timestamps; older compatible sites
+// used numeric epochs. Preserve both without failing the entire key inventory.
+fn deserialize_key_window_start<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> Result<Option<f64>, D::Error> {
+    let value = Option::<serde_json::Value>::deserialize(d)?;
+    match value {
+        None => Ok(None),
+        Some(serde_json::Value::Number(n)) => n
+            .as_f64()
+            .map(Some)
+            .ok_or_else(|| serde::de::Error::custom("invalid key window timestamp")),
+        Some(serde_json::Value::String(s)) => chrono::DateTime::parse_from_rfc3339(&s)
+            .map(|t| Some(t.timestamp_millis() as f64 / 1000.0))
+            .map_err(serde::de::Error::custom),
+        _ => Err(serde::de::Error::custom("invalid key window timestamp")),
+    }
 }
 
 impl ApiKey {
@@ -820,6 +848,35 @@ impl Client {
             .unwrap_or_default())
     }
 
+    /// Optional user-visible catalog. It contains public model names, never
+    /// upstream accounts/keys; selected-key /v1/models remains authoritative.
+    pub async fn group_model_hints(&self) -> Result<HashMap<i64, Vec<String>>, AppError> {
+        let channels: Vec<serde_json::Value> = self
+            .send_optional(
+                self.http.get(self.url("/channels/available")),
+                "获取模型目录",
+            )
+            .await?
+            .unwrap_or_default();
+        let mut result = HashMap::<i64, Vec<String>>::new();
+        for channel in channels {
+            for section in channel["platforms"].as_array().into_iter().flatten() {
+                let models: Vec<String> = section["supported_models"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|m| m["name"].as_str().map(str::to_string))
+                    .collect();
+                for group in section["groups"].as_array().into_iter().flatten() {
+                    if let Some(id) = group["id"].as_i64() {
+                        result.entry(id).or_default().extend(models.clone());
+                    }
+                }
+            }
+        }
+        Ok(result)
+    }
+
     /// 拉当前用户的全部 API Key（分页迭代到取完）。
     ///
     /// `page_size` 上限 1000，超限**静默回落 20**（不报错），所以取 100 这个稳妥值。
@@ -877,10 +934,7 @@ impl Client {
             .await
     }
 
-    /// 删除一把 Key（分组下架后清掉服务端孤儿 sk）。
-    ///
-    /// ⚠️ **有副作用的删除**：调用方必须确认这把 key 对应的分组真的不存在了
-    /// （不是临时不可用）。见 `provision::provision` 里 stale 清理那段。
+    /// Explicit key revocation. Catalog/login/refresh must never call this.
     pub async fn delete_key(&self, key_id: i64) -> Result<(), AppError> {
         let _: serde_json::Value = self
             .send(

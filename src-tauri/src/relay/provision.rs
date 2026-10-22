@@ -10,10 +10,10 @@ use super::model_selection::{
 use crate::app_config::AppType;
 use crate::error::AppError;
 use crate::relay::sub2api::{ApiKey, Client, Group};
-use std::collections::HashSet;
 
 const MANAGED_PREFIX: &str = "LoongPort";
 
+#[cfg(test)]
 fn parse_managed_key_name(name: &str) -> Option<(String, i64)> {
     let parts: Vec<&str> = name.split('/').collect();
     if parts.len() != 4 || parts[0] != MANAGED_PREFIX {
@@ -100,12 +100,6 @@ pub async fn provision(
     // 「用哪个账号发请求」必须是同一个答案，两处各传一遍就可能不一致。
     let account_id = client.account_id();
     let groups = client.list_groups().await?;
-
-    // 「当前还存在哪些 (platform, group_id)」—— 用来判断哪些托管 key 成了孤儿。
-    // ⚠️ 用**完整**分组列表而不是 usable：临时不可用的分组（维护中）key 还在被别的
-    // 机器用，不该删；只有分组真的从列表里消失才算被删除。
-    let current_groups: HashSet<(String, i64)> =
-        groups.iter().map(|g| (g.platform.clone(), g.id)).collect();
 
     // composite 先分流出去（它映射不到单一 app，走拆档），其余照旧按平台归位。
     let (composite, platform_groups): (Vec<Group>, Vec<Group>) =
@@ -239,22 +233,8 @@ pub async fn provision(
         }
     }
 
-    // 分组被删除 ⇒ 它的 sk 在服务端成了孤儿，顺手删掉（**含服务端那把**）。
-    //
-    // 已有分组的 key 只是认领、绝不重建/轮换（见 `ensure_key_for`）；这里只处理
-    // 「名字能解析出 (platform, group_id) 且当前分组列表里已不存在」的 key。
-    for key in &existing {
-        let Some((platform, group_id)) = parse_managed_key_name(&key.name) else {
-            continue;
-        };
-        if current_groups.contains(&(platform, group_id)) {
-            continue;
-        }
-        match client.delete_key(key.id).await {
-            Ok(()) => log::info!("删除已下架分组的密钥：{}", key.name),
-            Err(e) => log::warn!("删除已下架分组的密钥 {} 失败: {e}", key.name),
-        }
-    }
+    // /groups/available is filtered by active status and the user's entitlement.
+    // Absence is never evidence of deletion. Refresh must not revoke shared keys.
 
     if result.tiers.is_empty() {
         let detail = result
@@ -270,7 +250,7 @@ pub async fn provision(
     Ok(result)
 }
 
-async fn claim_or_create_key(
+pub(crate) async fn claim_or_create_key(
     client: &Client,
     account_id: Option<i64>,
     group: &Group,

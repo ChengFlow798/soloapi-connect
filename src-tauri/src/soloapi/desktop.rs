@@ -113,6 +113,7 @@ fn scan(kind: Kind) -> Result<Probe, String> {
     }
 }
 fn files(kind: Kind, root: &Path) -> Result<Vec<PathBuf>, String> {
+    let root = paths::canonical_path(root)?;
     let candidates = match kind {
         Kind::WorkBuddy => vec![root.join("models.json")],
         Kind::Dsh => vec![
@@ -127,7 +128,7 @@ fn files(kind: Kind, root: &Path) -> Result<Vec<PathBuf>, String> {
                 return Err("配置文件是符号链接，已停止替换".into());
             }
             let resolved = paths::canonical_path(&p)?;
-            if !resolved.starts_with(root) {
+            if !resolved.starts_with(&root) {
                 return Err("配置文件离开了已识别的数据目录，已停止写入".into());
             }
             Ok(resolved)
@@ -257,6 +258,26 @@ pub(super) fn ensure_closed(kind: Kind) -> Result<(), String> {
     }
     Ok(())
 }
+
+/// Read-only homepage check; never confirms a location or writes a configuration.
+pub(super) fn connection_runtime(kind: Kind, expected: &[PathBuf]) -> Result<bool, String> {
+    let p = scan(kind)?;
+    if !p.supported || p.unreadable > 0 || p.blocked.is_some() {
+        return Err("暂时无法确认正在运行的软件配置位置".into());
+    }
+    if p.engines == 0 {
+        return Ok(false);
+    }
+    if p.matches.len() != 1
+        || files(
+            kind,
+            &paths::canonical_path(Path::new(&p.matches[0].directory))?,
+        )? != expected
+    {
+        return Err("正在运行的软件使用另一配置目录，或存在多个环境；保存的配置仍保留".into());
+    }
+    Ok(true)
+}
 fn read_files(files: &[PathBuf]) -> Result<Vec<Option<Vec<u8>>>, String> {
     files
         .iter()
@@ -355,10 +376,18 @@ pub(super) fn connect(
     let key = crate::relay::provider_config::extract_api_key(&provider.settings_config, &source)
         .ok_or("缺少分组密钥，请重新登录或刷新")?;
     let before = read_files(&l.files)?;
+    let launch = super::connections::Launch {
+        executable: l.executable.clone(),
+        directory: l.declared.clone(),
+        executable_hash: super::connections::file_hash(&l.executable)?,
+    };
     let after = match kind {
-        Kind::WorkBuddy => vec![formats::workbuddy(
+        Kind::WorkBuddy => vec![formats::workbuddy_models(
             before[0].as_deref(),
-            model,
+            &models
+                .into_iter()
+                .filter(|m| formats::text_model(m))
+                .collect::<Vec<_>>(),
             &key,
             &provider.name,
         )?],
@@ -384,8 +413,17 @@ pub(super) fn connect(
             valid_location(kind, &l)
         },
     )?;
+    let connection_id = super::connections::record(
+        state,
+        kind.id(),
+        &provider,
+        model,
+        l.files.clone(),
+        Some(launch),
+    )
+    .map_err(|e| format!("配置已写入，但首页记录未保存：{e}"))?;
     Ok(
-        json!({"status":"switched","writtenFiles":l.files.iter().map(|p|paths::display(p)).collect::<Vec<_>>()}),
+        json!({"status":"switched","connectionId":connection_id,"writtenFiles":l.files.iter().map(|p|paths::display(p)).collect::<Vec<_>>()}),
     )
 }
 pub(super) fn restore(state: &AppState, kind: Kind, token: &str) -> Result<String, String> {
@@ -399,6 +437,7 @@ pub(super) fn restore(state: &AppState, kind: Kind, token: &str) -> Result<Strin
             valid_location(kind, &l)
         },
     )?;
+    super::connections::forget(state, kind.id(), &l.files)?;
     if let Ok(mut cache) = LOCATIONS.lock() {
         if let Some(l) = cache.get_mut(&kind) {
             l.token = None;
@@ -501,6 +540,31 @@ pub(super) fn open(kind: Kind, token: Option<&str>) -> Result<(), String> {
         Err("此客户端自动接入当前仅支持 Windows".into())
     }
 }
+
+fn validate_saved_directory(
+    kind: Kind,
+    directory: &Path,
+    expected_files: &[PathBuf],
+) -> Result<(), String> {
+    if !directory.is_dir() || files(kind, &paths::canonical_path(directory)?)? != expected_files {
+        return Err("已配置的目录已移动，请重新识别位置".into());
+    }
+    Ok(())
+}
+
+pub(super) fn open_saved(
+    kind: Kind,
+    executable: &Path,
+    directory: &Path,
+    expected_files: &[PathBuf],
+) -> Result<(), String> {
+    validate_saved_directory(kind, directory, expected_files)?;
+    std::process::Command::new(executable)
+        .env(kind.env_name(), directory)
+        .spawn()
+        .map_err(|_| "无法打开软件，请从原快捷方式启动")?;
+    Ok(())
+}
 pub(super) fn preflight(kind: Kind) -> Result<super::Readiness, String> {
     let p = scan(kind)?;
     let running = p.engines > 0;
@@ -547,6 +611,15 @@ pub(super) fn preflight(kind: Kind) -> Result<super::Readiness, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn saved_launch_accepts_normal_windows_path_and_rejects_a_different_directory() {
+        let first = tempfile::tempdir().unwrap();
+        let second = tempfile::tempdir().unwrap();
+        let expected = files(Kind::WorkBuddy, first.path()).unwrap();
+        assert!(validate_saved_directory(Kind::WorkBuddy, first.path(), &expected).is_ok());
+        assert!(validate_saved_directory(Kind::WorkBuddy, second.path(), &expected).is_err());
+    }
     #[test]
     fn version_gate_and_media_filter_are_conservative() {
         assert!(supported_version(Kind::WorkBuddy, "5.8.3.0"));

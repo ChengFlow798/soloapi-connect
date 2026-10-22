@@ -755,6 +755,10 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             soloapi::soloapi_preflight,
             soloapi::soloapi_desktop_groups,
+            soloapi::soloapi_catalog,
+            soloapi::soloapi_prepare_group,
+            soloapi::soloapi_connections,
+            soloapi::soloapi_open_connection,
             soloapi::soloapi_config_locations,
             soloapi::soloapi_confirm_config_location,
             soloapi::soloapi_connect_client,

@@ -6,11 +6,41 @@ use std::{process::Command, time::Duration};
 use tauri::State;
 
 mod backup;
+mod catalog;
 mod codex_runtime;
+mod connections;
 mod desktop;
 mod desktop_formats;
 mod paths;
 pub(crate) use backup::before_write as backup_before_write;
+pub use catalog::*;
+pub use connections::*;
+
+pub(crate) fn selected_desktop_provider(
+    provider: &crate::provider::Provider,
+    model: &str,
+) -> Result<crate::provider::Provider, AppError> {
+    if !crate::claude_desktop_config::is_claude_safe_model_id(model) {
+        return Err(AppError::Config(
+            "当前 Claude Desktop 直连模式不接受此模型名称".into(),
+        ));
+    }
+    let mut selected = provider.clone();
+    selected.settings_config =
+        crate::relay::model_catalog::select_model(&AppType::ClaudeDesktop, provider, model)?;
+    let meta = selected.meta.get_or_insert_with(Default::default);
+    meta.claude_desktop_model_routes.clear();
+    meta.claude_desktop_model_routes.insert(
+        model.into(),
+        crate::provider::ClaudeDesktopModelRoute {
+            model: model.into(),
+            label_override: None,
+            supports_1m: None,
+        },
+    );
+    crate::claude_desktop_config::validate_direct_provider(&selected)?;
+    Ok(selected)
+}
 
 /// Additional clients can consume all text protocols exposed by SoloAPI.
 #[tauri::command]
@@ -153,7 +183,10 @@ pub async fn soloapi_connect_client(
         .get_provider_by_id(&provider_id, &app)
         .map_err(|e| e.to_string())?
         .ok_or("所选分组已不存在，请刷新分组")?;
-    if matches!(kind, AppType::Codex) {
+    if matches!(
+        kind,
+        AppType::Codex | AppType::Claude | AppType::ClaudeDesktop
+    ) {
         if let Some(model) = model.as_deref().filter(|model| !model.is_empty()) {
             crate::relay::model_catalog::select_model(&kind, &selected_provider, model)
                 .map_err(|e| e.to_string())?;
@@ -162,8 +195,7 @@ pub async fn soloapi_connect_client(
     ensure_legacy_proxy_inactive(&state, &kind).await?;
     backup::before_write(state.db.secret_session(), &kind).map_err(|e| e.to_string())?;
     prepare_direct(&state, &kind).await?;
-    let result = if matches!(kind, AppType::Codex) && model.as_ref().is_some_and(|m| !m.is_empty())
-    {
+    let result = if model.as_ref().is_some_and(|m| !m.is_empty()) {
         crate::services::application_selection::switch_tier_model_command(
             &app_handle,
             &provider_id,
@@ -185,6 +217,29 @@ pub async fn soloapi_connect_client(
     let mut result = serde_json::to_value(result).map_err(|_| "接入结果读取失败")?;
     if result["status"] == "switched" {
         result["writtenFiles"] = json!(paths::read_back(&kind, &location_token)?);
+        let provider = state
+            .db
+            .get_provider_by_id(&provider_id, &app)
+            .map_err(|e| e.to_string())?
+            .ok_or("配置已写入，但无法记录当前分组")?;
+        let selected =
+            crate::relay::provider_config::selected_model(&kind, &provider.settings_config)
+                .unwrap_or_default();
+        if model.as_deref().is_some_and(|requested| {
+            requested.trim_end_matches("[1m]") != selected.trim_end_matches("[1m]")
+        }) {
+            return Err("实际保存的模型与所选模型不一致，未标记为接入完成".into());
+        }
+        let connection_id = connections::record(
+            &state,
+            &app,
+            &provider,
+            &selected,
+            paths::current_files(&kind)?,
+            None,
+        )
+        .map_err(|e| format!("配置已写入，但首页记录未保存：{e}"))?;
+        result["connectionId"] = json!(connection_id);
     }
     Ok(result)
 }
@@ -273,6 +328,7 @@ pub async fn soloapi_restore(
         .map_err(|_| "配置已恢复，但界面状态未更新，请重启接入助手")?;
     crate::settings::set_current_provider(&kind, None)
         .map_err(|_| "配置已恢复，但默认供应商状态未更新，请重启接入助手")?;
+    connections::forget(&state, &app, &paths::current_files(&kind)?)?;
     Ok("已恢复首次接入前的配置。请重新打开目标软件确认；再次点击接入会重新应用所选分组。".into())
 }
 
@@ -817,6 +873,81 @@ mod tests {
             assert!(validate_origin(base).is_err());
         }
         assert!(validate_origin("https://api.soloapi.cc/v1").is_ok());
+    }
+
+    #[test]
+    #[serial_test::serial]
+    fn soloapi_claude_desktop_selection_writes_selected_model_and_rolls_back_failed_commit() {
+        struct Home(Option<std::ffi::OsString>);
+        impl Drop for Home {
+            fn drop(&mut self) {
+                match &self.0 {
+                    Some(v) => std::env::set_var("CC_SWITCH_TEST_HOME", v),
+                    None => std::env::remove_var("CC_SWITCH_TEST_HOME"),
+                }
+                let _ = crate::settings::reload_settings();
+            }
+        }
+        let temp = tempfile::tempdir().unwrap();
+        let _home = Home(std::env::var_os("CC_SWITCH_TEST_HOME"));
+        std::env::set_var("CC_SWITCH_TEST_HOME", temp.path());
+        crate::settings::reload_settings().unwrap();
+        let db = std::sync::Arc::new(crate::secrets::testing::initialize_database().unwrap());
+        let state = AppState::new(db).unwrap();
+        crate::settings::mutate_settings(|s| {
+            s.soloapi_desktop_dirs = Some([
+                temp.path().join("normal").to_string_lossy().into_owned(),
+                temp.path().join("threep").to_string_lossy().into_owned(),
+            ])
+        })
+        .unwrap();
+        let provider = crate::provider::Provider::with_id(
+            "desktop-test".into(),
+            "Test".into(),
+            json!({
+                "env":{"ANTHROPIC_BASE_URL":"https://api.soloapi.cc","ANTHROPIC_AUTH_TOKEN":"test-key","ANTHROPIC_MODEL":"claude-sonnet-4-6"},
+                "modelCatalog":{"models":[{"model":"claude-sonnet-4-6"},{"model":"claude-opus-4-8"}]}
+            }),
+            Some("https://api.soloapi.cc".into()),
+        );
+        state.db.save_provider("claude-desktop", &provider).unwrap();
+        let selection = crate::services::application_selection::TierSelection {
+            provider_id: provider.id.clone(),
+            model: Some("claude-opus-4-8".into()),
+        };
+        crate::services::application_selection::select_with_commit(
+            &state,
+            &AppType::ClaudeDesktop,
+            &selection,
+            || Ok(()),
+        )
+        .unwrap();
+        let paths = crate::claude_desktop_config::soloapi_backup_paths().unwrap();
+        let profile: Value = serde_json::from_slice(&std::fs::read(&paths[2]).unwrap()).unwrap();
+        assert_eq!(profile["inferenceModels"], json!(["claude-opus-4-8"]));
+        let before = std::fs::read(&paths[2]).unwrap();
+        let selection = crate::services::application_selection::TierSelection {
+            model: Some("claude-sonnet-4-6".into()),
+            ..selection
+        };
+        assert!(crate::services::application_selection::select_with_commit(
+            &state,
+            &AppType::ClaudeDesktop,
+            &selection,
+            || Err(AppError::Config("synthetic commit failure".into()))
+        )
+        .is_err());
+        assert_eq!(std::fs::read(&paths[2]).unwrap(), before);
+        assert_eq!(
+            state
+                .db
+                .get_provider_by_id("desktop-test", "claude-desktop")
+                .unwrap()
+                .unwrap()
+                .settings_config["env"]["ANTHROPIC_MODEL"],
+            "claude-opus-4-8"
+        );
+        assert!(selected_desktop_provider(&provider, "gpt-not-listed").is_err());
     }
     #[test]
     fn http_200_alone_is_not_a_success() {

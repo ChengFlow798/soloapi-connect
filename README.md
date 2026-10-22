@@ -1,4 +1,4 @@
-# SoloAPI Connect 0.1.7（测试候选）
+# SoloAPI Connect 0.1.9（测试候选）
 
 本仓为 SoloAPI Connect 独立私有客户端仓库，用于主电脑开发、备用机测试与代码同步。
 
@@ -9,15 +9,19 @@
 
 源码直接位于本仓根目录的 `src/`、`src-tauri/`，不需要原 Sub2API 工作区。0.1.5 基线包在本私有仓库的 [历史测试附件](https://github.com/icejyzy0430/soloapi-connect/releases/tag/v0.1.5-test.20261021) 中；本轮 0.1.7 候选包保存在本机 `test-results/workbuddy-dsh-acceptance-20261022/package/`，尚未上传发布。
 
+当前 0.1.9 测试包位于本机 `test-results/onboarding-019-package/`。首页持久状态、企业 Pro 分组在 WorkBuddy / DSH 的真实回复与工具调用、安装升级和恢复记录见 [0.1.9 验收报告](docs/test-reports/2026-10-23-onboarding-0.1.9.md)。
+
 SoloAPI 专用模型接入助手，Windows x64 测试版。提供 GPT / Codex、Claude Desktop、Claude Code、WorkBuddy 和官方 DeepSeek Harness 桌面版的模型接入；保留 macOS 平台代码，尚未提供经过实机验收的 macOS 安装包。
 
 ## 新手流程
 
+0.1.9 首页面向已配置的软件：显示账号、分组、模型与只读核验状态，主按钮直接打开软件。只有新增、更换或恢复时进入配置流程。运行状态与配置状态分开显示，状态不明时保留现有文件，不自动覆盖。此版修复实装发现的 Windows 普通路径与规范化路径误判，并过滤已知非聊天模型目录。
+
 1. 选择要接入的软件，助手检查安装情况，未安装时提供官方入口。
 2. 点击“打开所选软件并自动识别”，助手只读定位实际运行环境。用户无需查找配置、选择文件夹或填写路径。
 3. 识别完成后保存工作并完全退出相关客户端；助手记住本次位置，自动复核权限与目录。配置前还会再次检查后台进程。
-4. 用户在本站页面自行注册或登录，依次选择 GPT / Claude / 国产模型 / Gemini-Grok 大类、小分组和模型；助手备份并导入，随后重新读取检查文件。
-5. 打开目标软件、新建对话验证回复。助手 API 测试是可选诊断，不是启动的前提。
+4. 登录官网注册充值的同一账号，选择大类、小分组；只为选定分组申请或复用 Key，并读取其实际模型目录。登录/刷新不批量创建 Key，也不因分组暂时不可见删除 Key。
+5. Codex、Claude Code、Claude Desktop、DSH 可选择模型；WorkBuddy 导入所选分组完整文本模型列表，用户进入软件自行选择。点击「配置并打开」，助手备份、写入并回读，再返回首页。
 
 ## 客户端的自动定位
 
@@ -45,7 +49,7 @@ SoloAPI 专用模型接入助手，Windows x64 测试版。提供 GPT / Codex、
 
 不内置 AI。先启动目标软件取得实际运行目录，完全退出后再确认位置、备份并写入。Windows x64 当前接受 WorkBuddy 5.8.x、官方 DSH 0.2.1 系列，其他版本停止自动写入并提示适配。
 
-- WorkBuddy：读取主进程 WORKBUDDY_CONFIG_DIR / CODEBUDDY_CONFIG_DIR，验证腾讯签名；合并 models.json 的数组或对象结构，保留其他供应商。模型同名但属于其他服务时不覆盖。接口地址和 Key 自动填写；首次进入 WorkBuddy 时从其模型选择器选取新增的 SoloAPI 条目。
+- WorkBuddy：读取主进程 WORKBUDDY_CONFIG_DIR / CODEBUDDY_CONFIG_DIR，验证腾讯签名；合并 models.json 的数组或对象结构，导入所选组完整文本模型目录，保留其他供应商。切换分组只清理本版标记的旧托管条目；外站同名模型会停止导入，不覆盖。接口地址和 Key 自动填写；用户进入 WorkBuddy 自行选模型，首页显示「模型已添加」，不声称已自动选中默认模型。
 - 官方 DSH：验证 DeepSeek 签名，并核对主进程、后台子进程的 DSH_HOME 和 desktop 工作目录；不使用渲染器或 web profile 猜路径。分别备份 cordis.patch.yml 与 .credentials.yaml，写入供应商、密钥引用和新会话默认模型。复杂动态 YAML、重复覆盖和未知凭据版本停止写入。
 - 两者均保留按实际路径隔离的加密首次备份、恢复前快照、并发修改检查和写入回读。恢复前必须完全退出；DSH 运行时可能自动补写配置。DSH 的共享凭据只恢复助手自己的 Key 引用，保留其他后来更新的登录记录。
 - 大分类只组织助手中的可用目录，不更改服务端分组平台、计费或权限。混合分组可出现在多个类别，Key 身份不变。

@@ -98,6 +98,7 @@ impl ProviderLiveSnapshot {
                 return crate::codex_config::CodexLiveStateSnapshot::capture().map(Self::Codex)
             }
             AppType::Claude => vec![crate::config::get_claude_settings_path()],
+            AppType::ClaudeDesktop => crate::claude_desktop_config::soloapi_backup_paths()?,
             AppType::Gemini => vec![
                 crate::gemini_config::get_gemini_env_path(),
                 crate::gemini_config::get_gemini_settings_path(),

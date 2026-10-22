@@ -55,6 +55,33 @@ pub(crate) fn select_with_commit(
     commit: impl FnOnce() -> Result<(), AppError>,
 ) -> Result<crate::services::SwitchResult, AppError> {
     if !app.supports_local_proxy() {
+        if matches!(app, AppType::ClaudeDesktop) {
+            if let Some(model) = selection.model.as_deref() {
+                let _guard = futures::executor::block_on(
+                    state.proxy_service.lock_switch_for_app(app.as_str()),
+                );
+                let provider = state
+                    .db
+                    .get_provider_by_id(&selection.provider_id, app.as_str())?
+                    .ok_or_else(|| AppError::Config("Provider does not exist".into()))?;
+                let selected = crate::soloapi::selected_desktop_provider(&provider, model)?;
+                return crate::services::provider::with_provider_config_transaction(
+                    state,
+                    app,
+                    &provider,
+                    || {
+                        state.db.save_provider(app.as_str(), &selected)?;
+                        let result = ProviderService::switch_locked(
+                            state,
+                            app.clone(),
+                            &selection.provider_id,
+                        )?;
+                        commit()?;
+                        Ok(result)
+                    },
+                );
+            }
+        }
         if selection.model.is_some() {
             return Err(AppError::Config(
                 "Application does not support model selection".into(),

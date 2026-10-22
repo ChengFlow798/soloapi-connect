@@ -406,6 +406,16 @@ async fn provision_relay(
     app_handle: &tauri::AppHandle,
     site_account: &creds::RelayAccount,
 ) -> Result<ProvisionSummary, AppError> {
+    // SoloAPI prepares only a group explicitly selected in the connection wizard.
+    // Login/refresh must not create keys, prune providers or rewrite live files.
+    if site_account.site_origin == "https://api.soloapi.cc" {
+        return Ok(ProvisionSummary {
+            tiers: Vec::new(),
+            failures: Vec::new(),
+            keys_created: 0,
+            merged_providers: Vec::new(),
+        });
+    }
     let batch = provision_backend(site_account, Some(browser_api_fallback(app_handle))).await?;
     let state = app_handle.state::<AppState>();
     let result = persist_provision_batch(state.inner(), site_account, batch);

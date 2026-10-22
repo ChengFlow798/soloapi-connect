@@ -253,6 +253,7 @@ pub fn extract_model(settings_config: &serde_json::Value) -> Option<String> {
 pub fn model_catalog_apps() -> &'static [AppType] {
     &[
         AppType::Claude,
+        AppType::ClaudeDesktop,
         AppType::Codex,
         AppType::Gemini,
         AppType::GrokBuild,
@@ -290,7 +291,7 @@ pub fn select_env_model(
     tables: &ModelSelectionTables,
 ) -> Result<serde_json::Value, crate::error::AppError> {
     let env_key = match app_type {
-        AppType::Claude => "ANTHROPIC_MODEL",
+        AppType::Claude | AppType::ClaudeDesktop => "ANTHROPIC_MODEL",
         AppType::Gemini => "GEMINI_MODEL",
         other => {
             return Err(crate::error::AppError::Config(format!(
