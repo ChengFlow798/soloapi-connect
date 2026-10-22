@@ -12,7 +12,7 @@
 
 ## 产品与实现
 
-- 仅保留 GPT/Codex、Claude Desktop、Claude Code 的模型接入。两个 Claude 入口配置独立，同组密钥复用。不要恢复 MCP、Skills、生图、用量工作台、云同步等产品入口。
+- 提供 GPT/Codex、Claude Desktop、Claude Code、WorkBuddy 和官方 DeepSeek Harness 桌面版的模型接入（2026-10-22 用户扩展范围）。不内置 AI，后两者按真实进程定位配置。两个 Claude 入口配置独立，同组密钥复用。不要恢复 MCP、Skills、生图、用量工作台、云同步等产品入口。
 - 优先复用 LoongPort/CC Switch 实现；上游文件保持最小改动，专用逻辑集中在 src/components/soloapi/ 与 src-tauri/src/soloapi/ 等目录。
 - 保留 MIT、上游署名及 README_UPSTREAM.md。不要复制 Sub2API 服务端实现到客户端。
 - 不改动 npm 包名或 Rust crate 名来做表面品牌替换；它们存在内部引用。面向用户的名称已经由 Tauri 配置确定。

@@ -47,7 +47,7 @@ try {
             $null = New-Item -ItemType Directory -Path $env:CC_SWITCH_TEST_HOME -Force
             Invoke-Checked 'native-soloapi-tests' 'cargo.exe' @('test', '--manifest-path', 'src-tauri/Cargo.toml', '--lib', 'soloapi', '--', '--test-threads=1')
         } finally { [Environment]::SetEnvironmentVariable('CC_SWITCH_TEST_HOME', $previousHome, 'Process') }
-        Invoke-Checked 'frontend-tests' 'npm.cmd' @('run', 'test:unit', '--', 'src/components/soloapi/SoloWelcome.test.tsx')
+        Invoke-Checked 'frontend-tests' 'npm.cmd' @('run', 'test:unit', '--', 'src/components/soloapi/SoloWelcome.test.tsx', 'src/components/soloapi/groupCategories.test.ts')
         Invoke-Checked 'renderer-build' 'npm.cmd' @('run', 'build:renderer')
     }
     if ($Stage -in @('All', 'ProcessReaders')) {

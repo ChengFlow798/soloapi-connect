@@ -18,6 +18,16 @@ fn locations(app: &AppType) -> Result<Vec<PathBuf>, AppError> {
 }
 
 fn original_at(app: &AppType, paths: &[PathBuf]) -> Result<OwnedFile, AppError> {
+    let id = match app {
+        AppType::Codex => 1,
+        AppType::Claude => 2,
+        AppType::ClaudeDesktop => 3,
+        _ => return Err(AppError::Config("不支持此备份类型".into())),
+    };
+    scoped_original(id, paths)
+}
+
+fn scoped_original(id: u8, paths: &[PathBuf]) -> Result<OwnedFile, AppError> {
     let identities: Vec<_> = paths
         .iter()
         .map(|path| super::paths::display(path))
@@ -26,13 +36,108 @@ fn original_at(app: &AppType, paths: &[PathBuf]) -> Result<OwnedFile, AppError> 
         serde_json::to_vec(&identities).map_err(|source| AppError::JsonSerialize { source })?,
     );
     let key = u128::from_be_bytes(digest[..16].try_into().expect("sha256 prefix"));
-    let id = match app {
-        AppType::Codex => 1,
-        AppType::Claude => 2,
-        AppType::ClaudeDesktop => 3,
-        _ => return Err(AppError::Config("不支持此备份类型".into())),
-    };
     OwnedFile::registered(format!("backups/soloapi/original_{id}_{key}.json"))
+}
+
+/// Additional clients share the encrypted vault and path-scoped first-use backup.
+pub(super) fn write_desktop(
+    session: &SecretSession,
+    id: u8,
+    paths: &[PathBuf],
+    before: &[Option<Vec<u8>>],
+    after: &[Vec<u8>],
+    guard: impl Fn() -> Result<(), String>,
+) -> Result<(), String> {
+    if paths.len() != before.len() || paths.len() != after.len() {
+        return Err("配置事务文件数量不匹配".into());
+    }
+    let _lock = LOCK.lock().map_err(|_| "备份锁不可用")?;
+    guard()?;
+    let current = capture(paths).map_err(|e| e.to_string())?;
+    if current
+        .iter()
+        .zip(before)
+        .any(|(snapshot, expected)| &snapshot.content != expected)
+    {
+        return Err("配置在准备期间发生变化，请重新检测后再接入".into());
+    }
+    let file = scoped_original(id, paths).map_err(|e| e.to_string())?;
+    save_original(session, &file, paths).map_err(|e| e.to_string())?;
+    let desired: Vec<_> = paths
+        .iter()
+        .zip(after)
+        .map(|(path, bytes)| Snapshot {
+            path: path.clone(),
+            content: Some(bytes.clone()),
+        })
+        .collect();
+    guard()?;
+    let result = apply(&desired).and_then(|_| {
+        let read = capture(paths)?;
+        if read
+            .iter()
+            .zip(after)
+            .any(|(snapshot, expected)| snapshot.content.as_ref() != Some(expected))
+        {
+            return Err(AppError::Config("配置回读与写入内容不同".into()));
+        }
+        Ok(())
+    });
+    if let Err(error) = result {
+        apply(&current).map_err(|_| {
+            "配置写入及回滚未完成，请暂勿启动软件并联系支持；首次备份仍在".to_string()
+        })?;
+        return Err(error.to_string());
+    }
+    Ok(())
+}
+
+pub(super) fn restore_desktop(
+    session: &SecretSession,
+    id: u8,
+    paths: &[PathBuf],
+    guard: impl Fn() -> Result<(), String>,
+) -> Result<(), String> {
+    let _lock = LOCK.lock().map_err(|_| "备份锁不可用")?;
+    guard()?;
+    let file = scoped_original(id, paths).map_err(|e| e.to_string())?;
+    if !file.path(session).exists() {
+        return Err("此软件的这个配置位置尚无接入备份".into());
+    }
+    let mut saved: Vec<Snapshot> =
+        serde_json::from_slice(&file.read(session).map_err(|e| e.to_string())?)
+            .map_err(|_| "备份格式异常，未改动配置")?;
+    validate_paths(&saved, paths).map_err(|e| e.to_string())?;
+    for (snapshot, path) in saved.iter_mut().zip(paths) {
+        snapshot.path = path.clone();
+    }
+    let current = capture(paths).map_err(|e| e.to_string())?;
+    if id == 5 {
+        if saved.len() != 2 {
+            return Err("DSH 备份文件数量不匹配".into());
+        }
+        saved[1].content = super::desktop_formats::restore_dsh_credentials(
+            saved[1].content.as_deref(),
+            current[1].content.as_deref(),
+        )?;
+    }
+    let recovery = OwnedFile::registered(format!(
+        "backups/soloapi/recovery_{}.json",
+        chrono::Utc::now().timestamp_nanos_opt().unwrap_or_default()
+    ))
+    .map_err(|e| e.to_string())?;
+    recovery
+        .write(
+            session,
+            &serde_json::to_vec(&current).map_err(|_| "恢复快照生成失败")?,
+        )
+        .map_err(|e| e.to_string())?;
+    guard()?;
+    if let Err(error) = apply(&saved) {
+        apply(&current).map_err(|_| "恢复及回滚未完成，请暂勿启动客户端并联系支持".to_string())?;
+        return Err(error.to_string());
+    }
+    Ok(())
 }
 
 fn original(app: &AppType) -> Result<OwnedFile, AppError> {
@@ -199,6 +304,78 @@ pub(crate) fn restore(session: &SecretSession, app: &AppType) -> Result<(), AppE
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn additional_client_backup_restores_both_original_and_missing_files() {
+        let temp = tempfile::tempdir().unwrap();
+        let session = SecretSession::from_context(
+            temp.path().join("vault"),
+            crate::secrets::VaultContext::generate().unwrap(),
+        );
+        let paths = vec![
+            temp.path().join("patch.yml"),
+            temp.path().join("credentials.yaml"),
+        ];
+        std::fs::write(&paths[0], b"original").unwrap();
+        write_desktop(
+            &session,
+            5,
+            &paths,
+            &[Some(b"original".to_vec()), None],
+            &[
+                b"changed".to_vec(),
+                b"version: 1\nrefs:\n  SOLOAPI_CONNECT_DSH_KEY: new-secret\n".to_vec(),
+            ],
+            || Ok(()),
+        )
+        .unwrap();
+        write_desktop(
+            &session,
+            5,
+            &paths,
+            &[
+                Some(b"changed".to_vec()),
+                Some(b"version: 1\nrefs:\n  SOLOAPI_CONNECT_DSH_KEY: new-secret\n".to_vec()),
+            ],
+            &[
+                b"changed-again".to_vec(),
+                b"version: 1\nrefs:\n  SOLOAPI_CONNECT_DSH_KEY: rotated\n".to_vec(),
+            ],
+            || Ok(()),
+        )
+        .unwrap();
+        restore_desktop(&session, 5, &paths, || Ok(())).unwrap();
+        assert_eq!(std::fs::read(&paths[0]).unwrap(), b"original");
+        assert!(!paths[1].exists());
+    }
+    #[test]
+    fn additional_client_refuses_stale_input_and_running_client() {
+        let temp = tempfile::tempdir().unwrap();
+        let session = SecretSession::from_context(
+            temp.path().join("vault"),
+            crate::secrets::VaultContext::generate().unwrap(),
+        );
+        let paths = vec![temp.path().join("models.json")];
+        std::fs::write(&paths[0], b"concurrent-edit").unwrap();
+        assert!(write_desktop(
+            &session,
+            4,
+            &paths,
+            &[Some(b"old".to_vec())],
+            &[b"new".to_vec()],
+            || Ok(())
+        )
+        .is_err());
+        assert!(write_desktop(
+            &session,
+            4,
+            &paths,
+            &[Some(b"concurrent-edit".to_vec())],
+            &[b"new".to_vec()],
+            || Err("running".into())
+        )
+        .is_err());
+        assert_eq!(std::fs::read(&paths[0]).unwrap(), b"concurrent-edit");
+    }
     #[test]
     fn backups_for_different_locations_do_not_collide() {
         let temp = tempfile::tempdir().unwrap();

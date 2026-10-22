@@ -1,11 +1,52 @@
-.solo-location-select { display: grid; gap: 8px; font-size: 13px; margin: 14px 0; }
-.solo-location-select select { min-width: 0; width: 100%; padding: 10px; border: 1px solid #d9e4df; border-radius: 8px; background: white; color: #253534; }
-.solo-location-files { display: grid; gap: 10px; padding: 14px; margin: 12px 0; background: #f2f6f2; border-radius: 8px; }
-.solo-location-files div { display: grid; gap: 4px; }
-.solo-location-files code { display: block; overflow-wrap: anywhere; user-select: text; font-size: 12px; color: #31584f; }
-.solo-location-files small { color: #748078; font-size: 11px; }
-.solo-location-confirm { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; line-height: 1.8; margin: 12px 0; }
-.solo-location-confirm input { margin-top: 5px; }
+.solo-location-select {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  margin: 14px 0;
+}
+.solo-location-select select {
+  min-width: 0;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #d9e4df;
+  border-radius: 8px;
+  background: white;
+  color: #253534;
+}
+.solo-location-files {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  margin: 12px 0;
+  background: #f2f6f2;
+  border-radius: 8px;
+}
+.solo-location-files div {
+  display: grid;
+  gap: 4px;
+}
+.solo-location-files code {
+  display: block;
+  overflow-wrap: anywhere;
+  user-select: text;
+  font-size: 12px;
+  color: #31584f;
+}
+.solo-location-files small {
+  color: #748078;
+  font-size: 11px;
+}
+.solo-location-confirm {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 12px;
+  line-height: 1.8;
+  margin: 12px 0;
+}
+.solo-location-confirm input {
+  margin-top: 5px;
+}
 
 .solo-app {
   height: 100vh;
@@ -114,7 +155,7 @@
 }
 .solo-targets {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 12px;
   margin-bottom: 28px;
 }
@@ -459,5 +500,40 @@
   }
   .solo-target small {
     font-size: 9px;
+  }
+}
+
+.solo-categories {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 16px 0;
+}
+.solo-categories button {
+  text-align: left;
+  padding: 12px;
+  border: 1px solid #d7dfd1;
+  border-radius: 12px;
+  background: #f6f8f3;
+  color: #283a2d;
+}
+.solo-categories button[aria-pressed="true"] {
+  border-color: #527c50;
+  background: #e7efdf;
+}
+.solo-categories button:disabled {
+  opacity: 0.5;
+}
+.solo-categories strong,
+.solo-categories small {
+  display: block;
+}
+.solo-categories small {
+  margin-top: 4px;
+  font-size: 12px;
+}
+@media (max-width: 700px) {
+  .solo-categories {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

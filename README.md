@@ -1,4 +1,4 @@
-# SoloAPI Connect 0.1.5
+# SoloAPI Connect 0.1.6（测试候选）
 
 本仓为 SoloAPI Connect 独立私有客户端仓库，用于主电脑开发、备用机测试与代码同步。
 
@@ -7,19 +7,19 @@
 - **测试清单与报告：** [TEST_PLAN.md](TEST_PLAN.md)、[REPORT_TEMPLATE.md](REPORT_TEMPLATE.md)
 - **基线来源与未测范围：** [docs/BASELINE.md](docs/BASELINE.md)
 
-源码直接位于本仓根目录的 `src/`、`src-tauri/`，不需要原 Sub2API 工作区。测试安装包在本私有仓库的 [测试附件](https://github.com/icejyzy0430/soloapi-connect/releases/tag/v0.1.5-test.20261021) 中。
+源码直接位于本仓根目录的 `src/`、`src-tauri/`，不需要原 Sub2API 工作区。0.1.5 基线包在本私有仓库的 [历史测试附件](https://github.com/icejyzy0430/soloapi-connect/releases/tag/v0.1.5-test.20261021) 中；本轮 0.1.6 候选包保存在本机 `test-results/workbuddy-dsh-implementation/package/`，尚未上传发布。
 
-SoloAPI 专用模型接入助手，Windows x64 测试版。只提供 GPT / Codex、Claude Desktop 和 Claude Code 的模型接入；保留 macOS 平台代码，尚未提供经过实机验收的 macOS 安装包。
+SoloAPI 专用模型接入助手，Windows x64 测试版。提供 GPT / Codex、Claude Desktop、Claude Code、WorkBuddy 和官方 DeepSeek Harness 桌面版的模型接入；保留 macOS 平台代码，尚未提供经过实机验收的 macOS 安装包。
 
 ## 新手流程
 
 1. 选择要接入的软件，助手检查安装情况，未安装时提供官方入口。
 2. 点击“打开所选软件并自动识别”，助手只读定位实际运行环境。用户无需查找配置、选择文件夹或填写路径。
 3. 识别完成后保存工作并完全退出相关客户端；助手记住本次位置，自动复核权限与目录。配置前还会再次检查后台进程。
-4. 用户在本站页面自行注册或登录，选择分组和模型；助手备份并导入，随后重新读取检查文件。
+4. 用户在本站页面自行注册或登录，依次选择 GPT / Claude / 国产模型 / Gemini-Grok 大类、小分组和模型；助手备份并导入，随后重新读取检查文件。
 5. 打开目标软件、新建对话验证回复。助手 API 测试是可选诊断，不是启动的前提。
 
-## 三种客户端的自动定位
+## 客户端的自动定位
 
 - Codex：只读检查 OpenAI 桌面版直接启动的 app-server，从实际进程 CODEX_HOME 或进程用户令牌的默认目录定位；终端、脚本和其他工具启动的独立引擎不直接作为桌面证据。
 - Claude Code：区分 Anthropic 原生版和 npm 的 cli.js，读取实际进程的 CLAUDE_CONFIG_DIR 或 USERPROFILE。写入全局 settings.json，桌面版进程、无关 Node 进程和宿主管理的 Code 会话不会混用。显式 --settings 等启动覆盖会暂停自动采用，提示通过助手打开标准客户端。
@@ -33,10 +33,23 @@ SoloAPI 专用模型接入助手，Windows x64 测试版。只提供 GPT / Codex
 
 ## 验收与来源
 
-测试包尚未签名。历史验证范围见 [docs/BASELINE.md](docs/BASELINE.md)；真实账号下三种客户端首条回复和干净测试电脑验收仍需完成。不要把“配置保存成功”当成真实客户端已收到回复。
+测试包尚未签名。历史验证范围见 [docs/BASELINE.md](docs/BASELINE.md)；真实账号下五种客户端首条回复和干净测试电脑验收仍需完成。不要把“配置保存成功”当成真实客户端已收到回复。
 
 基于 LoongPort v6.26.2 / CC Switch 接入实现，保留 MIT 许可及 README_UPSTREAM.md。构建套件使用 Node 24、pnpm 10.12.3、Rust 1.95、MSVC 2022 和 Windows SDK。
 
 路径依据：[Claude Code 设置](https://code.claude.com/docs/en/settings)、[环境变量](https://code.claude.com/docs/en/env-vars)、[Claude Desktop 官方配置位置](https://claude.com/docs/third-party/claude-desktop/configuration)、[Codex 配置位置](https://learn.chatgpt.com/docs/config-file/config-advanced#config-and-state-locations)。
 
 本站：https://soloapi.cc；控制台：https://api.soloapi.cc；教程：https://soloapi.cc/docs/。
+
+## WorkBuddy 与官方 DSH 桌面版（0.1.6）
+
+不内置 AI。先启动目标软件取得实际运行目录，完全退出后再确认位置、备份并写入。Windows x64 当前接受 WorkBuddy 5.8.x、官方 DSH 0.2.1 系列，其他版本停止自动写入并提示适配。
+
+- WorkBuddy：读取主进程 WORKBUDDY_CONFIG_DIR / CODEBUDDY_CONFIG_DIR，验证腾讯签名；合并 models.json 的数组或对象结构，保留其他供应商。模型同名但属于其他服务时不覆盖。接口地址和 Key 自动填写；首次进入 WorkBuddy 时从其模型选择器选取新增的 SoloAPI 条目。
+- 官方 DSH：验证 DeepSeek 签名，并核对主进程、后台子进程的 DSH_HOME 和 desktop 工作目录；不使用渲染器或 web profile 猜路径。分别备份 cordis.patch.yml 与 .credentials.yaml，写入供应商、密钥引用和新会话默认模型。复杂动态 YAML、重复覆盖和未知凭据版本停止写入。
+- 两者均保留按实际路径隔离的加密首次备份、恢复前快照、并发修改检查和写入回读。恢复前必须完全退出；DSH 运行时可能自动补写配置。DSH 的共享凭据只恢复助手自己的 Key 引用，保留其他后来更新的登录记录。
+- 大分类只组织助手中的可用目录，不更改服务端分组平台、计费或权限。混合分组可出现在多个类别，Key 身份不变。
+
+官网后续联动见 [官网联动方案](docs/WEBSITE-INTEGRATION-PLAN.md)。本站配置仍通过原登录流程领取；这一版尚未替换官网的 CCS 入口。
+
+本轮验证范围与限制见 [0.1.6 验收报告](docs/test-reports/2026-10-22-workbuddy-dsh.md)。

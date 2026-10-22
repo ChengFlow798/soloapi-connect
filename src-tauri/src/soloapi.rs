@@ -7,8 +7,48 @@ use tauri::State;
 
 mod backup;
 mod codex_runtime;
+mod desktop;
+mod desktop_formats;
 mod paths;
 pub(crate) use backup::before_write as backup_before_write;
+
+/// Additional clients can consume all text protocols exposed by SoloAPI.
+#[tauri::command]
+pub fn soloapi_desktop_groups(
+    state: State<'_, AppState>,
+) -> Result<Vec<crate::commands::RelayRow>, String> {
+    let mut rows: Vec<crate::commands::RelayRow> = Vec::new();
+    for app in [
+        AppType::Codex,
+        AppType::Claude,
+        AppType::Gemini,
+        AppType::GrokBuild,
+    ] {
+        for mut row in crate::commands::list_relays_impl(&state, app).map_err(|e| e.to_string())? {
+            if row.site_origin != "https://api.soloapi.cc" {
+                continue;
+            }
+            for tier in &mut row.tiers {
+                tier.models.retain(|m| desktop_formats::text_model(m));
+            }
+            row.tiers.retain(|t| !t.models.is_empty());
+            if let Some(existing) = rows.iter_mut().find(|r| r.id == row.id) {
+                for tier in row.tiers {
+                    if !existing
+                        .tiers
+                        .iter()
+                        .any(|t| t.provider_id == tier.provider_id)
+                    {
+                        existing.tiers.push(tier);
+                    }
+                }
+            } else {
+                rows.push(row);
+            }
+        }
+    }
+    Ok(rows)
+}
 #[cfg(test)]
 mod write_guard_tests;
 
@@ -18,6 +58,12 @@ pub async fn soloapi_config_locations(
     manual: Option<Vec<String>>,
 ) -> Result<paths::Locations, String> {
     tauri::async_runtime::spawn_blocking(move || {
+        if let Some(kind) = desktop::Kind::parse(&app) {
+            if manual.is_some() {
+                return Err("此客户端必须先启动后自动识别，不接受手动猜测路径".into());
+            }
+            return desktop::discover(kind);
+        }
         let kind = paths::kind(&app)?;
         if let Some(inputs) = manual {
             Ok(paths::Locations {
@@ -44,6 +90,11 @@ pub async fn soloapi_confirm_config_location(
     client_verified: bool,
 ) -> Result<String, String> {
     let _guard = paths::ACTION_LOCK.lock().await;
+    if let Some(kind) = desktop::Kind::parse(&app) {
+        return tauri::async_runtime::spawn_blocking(move || desktop::confirm(kind, directories))
+            .await
+            .map_err(|_| "位置确认任务未完成")?;
+    }
     let kind = paths::kind(&app)?;
     ensure_closed(&kind).map_err(|e| e.to_string())?;
     if !installed(&app)? {
@@ -75,9 +126,21 @@ pub async fn soloapi_connect_client(
     app: String,
     model: Option<String>,
     location_token: String,
+    source_app: Option<String>,
 ) -> Result<Value, String> {
     use tauri::Manager;
     let _guard = paths::ACTION_LOCK.lock().await;
+    if let Some(kind) = desktop::Kind::parse(&app) {
+        let state = app_handle.state::<AppState>();
+        return desktop::connect(
+            &state,
+            kind,
+            &provider_id,
+            source_app.as_deref().ok_or("缺少分组来源，请重新选择")?,
+            model.as_deref().ok_or("请选择模型")?,
+            &location_token,
+        );
+    }
     let kind = paths::kind(&app)?;
     let state = app_handle.state::<AppState>();
     ensure_closed(&kind).map_err(|e| e.to_string())?;
@@ -191,6 +254,9 @@ pub async fn soloapi_restore(
     location_token: String,
 ) -> Result<String, String> {
     let _guard = paths::ACTION_LOCK.lock().await;
+    if let Some(kind) = desktop::Kind::parse(&app) {
+        return desktop::restore(&state, kind, &location_token);
+    }
     let kind = match app.as_str() {
         "codex" => AppType::Codex,
         "claude" => AppType::Claude,
@@ -217,6 +283,11 @@ pub async fn soloapi_open_codex_for_detection() -> Result<(), String> {
 
 #[tauri::command]
 pub async fn soloapi_open_client_for_detection(app: String) -> Result<(), String> {
+    if let Some(kind) = desktop::Kind::parse(&app) {
+        return tauri::async_runtime::spawn_blocking(move || desktop::open(kind, None))
+            .await
+            .map_err(|_| "打开客户端任务未完成")?;
+    }
     paths::kind(&app)?;
     let _guard = paths::ACTION_LOCK.lock().await;
     tauri::async_runtime::spawn_blocking(move || {
@@ -239,6 +310,9 @@ pub async fn soloapi_open_client_for_detection(app: String) -> Result<(), String
 #[tauri::command]
 pub async fn soloapi_open_client(app: String, location_token: String) -> Result<(), String> {
     let _guard = paths::ACTION_LOCK.lock().await;
+    if let Some(kind) = desktop::Kind::parse(&app) {
+        return desktop::open(kind, Some(&location_token));
+    }
     client(&app)?;
     paths::require(&paths::kind(&app)?, Some(&location_token))?;
     tauri::async_runtime::spawn_blocking(move || {
@@ -276,6 +350,9 @@ pub struct Readiness {
 }
 
 fn client(app: &str) -> Result<(&'static str, &'static str), String> {
+    if let Some(kind) = desktop::Kind::parse(app) {
+        return Ok((kind.label(), kind.download()));
+    }
     match app {
         "codex" => Ok((
             "ChatGPT / Codex",
@@ -340,6 +417,33 @@ fn output(mut command: Command) -> Result<String, String> {
 #[cfg(windows)]
 fn powershell(script: &str) -> Result<String, String> {
     let mut command = Command::new("powershell.exe");
+    // Windows limits the entire command line to 32,767 UTF-16 code units.
+    // Runtime readers are larger; keep the source in a temporary script instead.
+    if script.encode_utf16().count() > 16_000 {
+        use std::io::Write;
+        let mut file = tempfile::Builder::new()
+            .prefix("soloapi-runtime-")
+            .suffix(".ps1")
+            .tempfile()
+            .map_err(|_| "无法准备进程检测脚本")?;
+        file.write_all(b"\xef\xbb\xbf")
+            .and_then(|_| file.write_all(script.as_bytes()))
+            .and_then(|_| file.flush())
+            .map_err(|_| "无法写入进程检测脚本")?;
+        // PowerShell's .NET file reader cannot share an open delete-on-close
+        // handle on Windows. Retain the TempPath, but close the writer first.
+        let path = file.into_temp_path();
+        command
+            .args([
+                "-NoProfile",
+                "-NonInteractive",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+            ])
+            .arg(&path);
+        return output(command);
+    }
     command.args(["-NoProfile", "-NonInteractive", "-Command", script]);
     output(command)
 }
@@ -439,6 +543,7 @@ pub fn ensure_closed(app: &AppType) -> Result<(), AppError> {
 #[tauri::command]
 pub async fn soloapi_preflight(app: String) -> Result<Readiness, String> {
     tauri::async_runtime::spawn_blocking(move || {
+        if let Some(kind)=desktop::Kind::parse(&app){return desktop::preflight(kind);}
         let (label, download_url) = client(&app)?;
         let running = running(&app)?;
         let installed = if app=="codex" {running || installed(&app)?} else {installed(&app)?};
@@ -491,8 +596,18 @@ pub async fn soloapi_verify(
     state: State<'_, AppState>,
     app: String,
     provider_id: String,
+    location_token: Option<String>,
+    model: Option<String>,
 ) -> Result<ProbeResult, String> {
     client(&app)?;
+    if let Some(kind) = desktop::Kind::parse(&app) {
+        let (base, key, model, wire) = desktop::read_connection(
+            kind,
+            location_token.as_deref().ok_or("请先完成配置位置确认")?,
+            model.as_deref(),
+        )?;
+        return perform_probe(base, key, model, wire).await;
+    }
     let provider = state
         .db
         .get_provider_by_id(&provider_id, &app)
@@ -546,13 +661,33 @@ pub async fn soloapi_verify(
             get("ANTHROPIC_MODEL").ok_or("请选择模型")?,
         )
     };
+    perform_probe(
+        base,
+        key,
+        model,
+        if app == "codex" { "codex" } else { "claude" },
+    )
+    .await
+}
+
+async fn perform_probe(
+    base: String,
+    key: String,
+    model: String,
+    app: &str,
+) -> Result<ProbeResult, String> {
     validate_origin(&base)?;
     let model = if app == "codex" {
         model
     } else {
         crate::proxy::model_mapper::strip_one_m_suffix_for_upstream(&model).to_owned()
     };
-    let (endpoint, body) = if app == "codex" {
+    let (endpoint, body) = if app == "chat" {
+        (
+            format!("{}/chat/completions", base.trim_end_matches('/')),
+            json!({"model":model,"messages":[{"role":"user","content":"Reply only OK."}],"max_tokens":32,"stream":false}),
+        )
+    } else if app == "codex" {
         (
             format!("{}/responses", base.trim_end_matches('/')),
             json!({"model":model,"input":[{"role":"user","content":[{"type":"input_text","text":"Reply only OK."}]}],"stream":true,"store":false}),
@@ -603,7 +738,7 @@ pub async fn soloapi_verify(
         }
         bytes.extend_from_slice(&chunk);
     }
-    let success = response_completed(&app, &bytes);
+    let success = response_completed(app, &bytes);
     Ok(ProbeResult {
         success,
         model,
@@ -617,6 +752,16 @@ pub async fn soloapi_verify(
 }
 
 fn response_completed(app: &str, bytes: &[u8]) -> bool {
+    if app == "chat" {
+        return serde_json::from_slice::<Value>(bytes)
+            .ok()
+            .is_some_and(|v| {
+                v["choices"][0]["message"]["content"]
+                    .as_str()
+                    .is_some_and(|text| !text.trim().is_empty())
+                    && v["choices"][0]["finish_reason"].as_str().is_some()
+            });
+    }
     if app != "codex" {
         return serde_json::from_slice::<Value>(bytes)
             .ok()
@@ -636,6 +781,12 @@ fn response_completed(app: &str, bytes: &[u8]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(windows)]
+    #[test]
+    fn long_runtime_reader_does_not_exceed_windows_command_line_limit() {
+        let script = format!("Write-Output 'reader-ok'\n# {}", "x".repeat(40_000));
+        assert_eq!(powershell(&script).unwrap(), "reader-ok");
+    }
     #[test]
     fn refuses_running_and_unknown_process_state() {
         assert!(require_closed(Ok(true)).is_err());

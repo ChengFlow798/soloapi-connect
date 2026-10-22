@@ -355,10 +355,156 @@ public static class SoloCodexLocation {
         }
         return result;
     }
+
+    public sealed class WBMatch {
+        public int pid;
+        public long parentPid;
+        public string role, executable, configDirectory, source, userDataDirectory, tokenProfile;
+        public bool configExists, modelsExists;
+    }
+    public static List<WBMatch> ScanWorkBuddy() {
+        if (!Environment.Is64BitProcess) throw new InvalidOperationException("x64 host required");
+        List<WBMatch> result = new List<WBMatch>();
+        QueryProcess query=(QueryProcess)Marshal.GetDelegateForFunctionPointer(GetProcAddress(GetModuleHandle("ntdll.dll"),"NtQueryInformationProcess"),typeof(QueryProcess));
+        string caller;
+        using(WindowsIdentity current=WindowsIdentity.GetCurrent()) caller=current.User.Value;
+        int session=Process.GetCurrentProcess().SessionId;
+        foreach(Process process in Process.GetProcessesByName("WorkBuddy")) {
+            IntPtr handle=IntPtr.Zero,token=IntPtr.Zero;
+            try {
+                if(process.SessionId!=session) continue;
+                handle=OpenProcess(0x1000,false,process.Id);
+                if(handle==IntPtr.Zero || !OpenProcessToken(handle,8,out token)) throw new InvalidOperationException("process token unreadable");
+                using(WindowsIdentity identity=new WindowsIdentity(token)) if(identity.User.Value!=caller) continue;
+                StringBuilder executable=new StringBuilder(32768);uint len=(uint)executable.Capacity;
+                if(!QueryFullProcessImageName(handle,0,executable,ref len)) throw new InvalidOperationException("image unreadable");
+                var version=FileVersionInfo.GetVersionInfo(executable.ToString());
+                if(!String.Equals(version.ProductName,"WorkBuddy",StringComparison.OrdinalIgnoreCase)) continue;
+                CloseHandle(handle);handle=OpenProcess(0x410,false,process.Id);
+                ushort target,native;
+                if(handle==IntPtr.Zero || !IsWow64Process2(handle,out target,out native) || target!=0 || native!=0x8664) throw new InvalidOperationException("unsupported process architecture");
+                BasicInformation info=new BasicInformation();int returned;
+                if(query(handle,0,ref info,Marshal.SizeOf(typeof(BasicInformation)),out returned)<0 || info.pid.ToInt64()!=process.Id) throw new InvalidOperationException("process changed");
+                long parameters=Pointer(handle,info.peb.ToInt64()+0x20);
+                long env=Pointer(handle,parameters+0x80);
+                var args=Arguments(handle,parameters);
+                string role="desktop-main";
+                foreach(string arg in args) if(arg.StartsWith("--type=")) role=arg.Substring(7);
+                if(EnvironmentValue(handle,env,"ELECTRON_RUN_AS_NODE")=="1") role="node-worker";
+                string wb=EnvironmentValue(handle,env,"WORKBUDDY_CONFIG_DIR");
+                string cb=EnvironmentValue(handle,env,"CODEBUDDY_CONFIG_DIR");
+                string ud=EnvironmentValue(handle,env,"WORKBUDDY_USER_DATA_DIR");
+                string folder=EnvironmentValue(handle,env,"WORKBUDDY_DATA_FOLDER_NAME");
+                StringBuilder profile=new StringBuilder(32768);len=(uint)profile.Capacity;
+                if(!GetUserProfileDirectory(token,profile,ref len)) throw new InvalidOperationException("profile unreadable");
+                string config=!String.IsNullOrWhiteSpace(wb)?wb.Trim():!String.IsNullOrWhiteSpace(cb)?cb.Trim():System.IO.Path.Combine(profile.ToString(),String.IsNullOrWhiteSpace(folder)?".workbuddy":folder.Trim());
+                string evidence=!String.IsNullOrWhiteSpace(wb)?"WORKBUDDY_CONFIG_DIR":!String.IsNullOrWhiteSpace(cb)?"CODEBUDDY_CONFIG_DIR":"process-token-profile + data-folder";
+                if(!System.IO.Path.IsPathRooted(config)) throw new InvalidOperationException("relative config path unsupported");
+                config=System.IO.Path.GetFullPath(config);
+                uint exit;if(Pointer(handle,parameters+0x80)!=env || !GetExitCodeProcess(handle,out exit) || exit!=259) throw new InvalidOperationException("process changed during read");
+                result.Add(new WBMatch{pid=process.Id,parentPid=info.parent.ToInt64(),role=role,executable=executable.ToString(),configDirectory=config,source=evidence,userDataDirectory=ud,tokenProfile=profile.ToString(),configExists=System.IO.Directory.Exists(config),modelsExists=System.IO.File.Exists(System.IO.Path.Combine(config,"models.json"))});
+            } catch(Exception e) {
+                try { if(!process.HasExited) throw new InvalidOperationException("WorkBuddy runtime read failed for pid "+process.Id+": "+e.Message); } catch(InvalidOperationException) { throw; }
+            } finally {
+                if(token!=IntPtr.Zero) CloseHandle(token);
+                if(handle!=IntPtr.Zero) CloseHandle(handle);
+                process.Dispose();
+            }
+        }
+        return result;
+    }
+
+
+    public sealed class DSHMatch {
+        public int pid;
+        public long parentPid;
+        public string role, executable, homeDirectory, source, profileDirectory, profileArgument, workingDirectory;
+        public bool patchExists;
+        public bool managedCredentialOverride;
+    }
+    static string ReadTextDescriptor(IntPtr handle,long pointer) {
+        byte[] descriptor=Read(handle,pointer,16);byte[] text=null;
+        try {
+            int length=BitConverter.ToUInt16(descriptor,0),capacity=BitConverter.ToUInt16(descriptor,2);
+            if(length==0)return "";
+            if(length%2!=0 || length>capacity)throw new InvalidOperationException("invalid string");
+            text=Read(handle,BitConverter.ToInt64(descriptor,8),length);
+            return Encoding.Unicode.GetString(text);
+        }finally{Array.Clear(descriptor,0,descriptor.Length);if(text!=null)Array.Clear(text,0,text.Length);}
+    }
+    public static List<DSHMatch> ScanDSH(string processName) {
+        if(!Environment.Is64BitProcess)throw new InvalidOperationException("x64 required");
+        var result=new List<DSHMatch>();
+        QueryProcess query=(QueryProcess)Marshal.GetDelegateForFunctionPointer(GetProcAddress(GetModuleHandle("ntdll.dll"),"NtQueryInformationProcess"),typeof(QueryProcess));
+        string caller;using(WindowsIdentity identity=WindowsIdentity.GetCurrent())caller=identity.User.Value;
+        int session=Process.GetCurrentProcess().SessionId;
+        foreach(Process process in Process.GetProcessesByName(processName)) {
+            IntPtr handle=IntPtr.Zero,token=IntPtr.Zero;
+            try {
+                if(process.SessionId!=session)continue;
+                handle=OpenProcess(0x1000,false,process.Id);
+                if(handle==IntPtr.Zero || !OpenProcessToken(handle,8,out token))throw new InvalidOperationException("process unreadable");
+                using(WindowsIdentity identity=new WindowsIdentity(token))if(identity.User.Value!=caller)continue;
+                var exe=new StringBuilder(32768);uint len=(uint)exe.Capacity;
+                if(!QueryFullProcessImageName(handle,0,exe,ref len))throw new InvalidOperationException("image unreadable");
+                var version=FileVersionInfo.GetVersionInfo(exe.ToString());
+                if(version.ProductName==null || version.ProductName.IndexOf("DeepSeek",StringComparison.OrdinalIgnoreCase)<0)continue;
+                CloseHandle(handle);handle=OpenProcess(0x410,false,process.Id);
+                ushort target,native;
+                if(handle==IntPtr.Zero || !IsWow64Process2(handle,out target,out native)||target!=0||native!=0x8664)throw new InvalidOperationException("unsupported architecture");
+                BasicInformation info=new BasicInformation();int returned;
+                if(query(handle,0,ref info,Marshal.SizeOf(typeof(BasicInformation)),out returned)<0||info.pid.ToInt64()!=process.Id)throw new InvalidOperationException("process changed");
+                long parameters=Pointer(handle,info.peb.ToInt64()+0x20),env=Pointer(handle,parameters+0x80);
+                var args=Arguments(handle,parameters);string role="desktop-main",profileArg=null;
+                for(int i=0;i<args.Count;i++) {
+                    if(args[i].StartsWith("--type="))role=args[i].Substring(7);
+                    if(args[i]=="--profile" && i+1<args.Count)profileArg=args[i+1];
+                    if(args[i].StartsWith("--profile="))profileArg=args[i].Substring(10);
+                }
+                if(EnvironmentValue(handle,env,"ELECTRON_RUN_AS_NODE")=="1")role="node-host";
+                string home=EnvironmentValue(handle,env,"DSH_HOME"),evidence="DSH_HOME";
+                if(String.IsNullOrWhiteSpace(home)) {
+                    var profile=new StringBuilder(32768);len=(uint)profile.Capacity;
+                    if(!GetUserProfileDirectory(token,profile,ref len))throw new InvalidOperationException("profile unreadable");
+                    home=System.IO.Path.Combine(profile.ToString(),".dsh");evidence="process-token-profile";
+                }
+                if(!System.IO.Path.IsPathRooted(home))throw new InvalidOperationException("relative home unsupported");
+                home=System.IO.Path.GetFullPath(home);
+                string profileDir=System.IO.Path.Combine(home,"profiles","desktop");
+                uint exit;if(Pointer(handle,parameters+0x80)!=env || !GetExitCodeProcess(handle,out exit)||exit!=259)throw new InvalidOperationException("process exited");
+                result.Add(new DSHMatch{pid=process.Id,parentPid=info.parent.ToInt64(),role=role,executable=exe.ToString(),homeDirectory=home,source=evidence,profileDirectory=profileDir,profileArgument=profileArg,workingDirectory=ReadTextDescriptor(handle,parameters+0x38),managedCredentialOverride=!String.IsNullOrWhiteSpace(EnvironmentValue(handle,env,"SOLOAPI_CONNECT_DSH_KEY")),patchExists=System.IO.File.Exists(System.IO.Path.Combine(profileDir,"cordis.patch.yml"))});
+            }finally{if(token!=IntPtr.Zero)CloseHandle(token);if(handle!=IntPtr.Zero)CloseHandle(handle);process.Dispose();}
+        }
+        return result;
+    }
+
 }
 '@
 # SOLOAPI_PROBE_ENTRY
 switch ($SoloClient) {
+    {$_ -in 'workbuddy','dsh'} {
+        $raw=if($SoloClient -eq 'workbuddy'){@([SoloCodexLocation]::ScanWorkBuddy())}else{@([SoloCodexLocation]::ScanDSH('DeepSeek Harness'))}
+        $mains=@($raw | Where-Object {$_.role -eq 'desktop-main'})
+        $workers=@($raw | Where-Object {$_.role -in 'node-host','node-worker'})
+        $desktopMatches=@();$blocked=$null
+        foreach($main in $mains){
+            $exe=$main.executable
+            $signature=Get-AuthenticodeSignature -LiteralPath $exe
+            $wanted=if($SoloClient -eq 'workbuddy'){'Tencent'}else{'Hangzhou DeepSeek'}
+            if($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch $wanted){$blocked='unverified-product';continue}
+            $version=(Get-Item -LiteralPath $exe).VersionInfo.ProductVersion
+            $directory=if($SoloClient -eq 'workbuddy'){$main.configDirectory}else{$main.homeDirectory}
+            if($SoloClient -eq 'dsh'){
+                $hosts=@($workers|Where-Object {$_.parentPid -eq $main.pid -and $_.role -eq 'node-host'})
+                if($hosts.Count -eq 1 -and $hosts[0].managedCredentialOverride){$blocked='credential-override';continue}
+                if($hosts.Count -ne 1 -or $hosts[0].homeDirectory -ne $directory -or $hosts[0].workingDirectory.TrimEnd('\') -ne (Join-Path $directory 'profiles/desktop').TrimEnd('\')){$blocked='host-mismatch';continue}
+            }
+            $desktopMatches+=@{directory=$directory;executable=$exe;version=$version;source=$main.source}
+        }
+        if($mains.Count -eq 0 -and $workers.Count -gt 0){$blocked='orphan-host'}
+        @{supported=$true;unreadable=0;engines=$raw.Count;matches=@($desktopMatches);blocked=$blocked}|ConvertTo-Json -Depth 5 -Compress
+    }
+
     'claude' {
         [int[]]$nodeCandidates=@(Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object {$_.CommandLine -match '@anthropic-ai[\\/]claude-code[\\/].*cli\.js'} | ForEach-Object {$_.ProcessId})
         [SoloCodexLocation]::ScanClaude($false,0,$nodeCandidates) | ConvertTo-Json -Depth 4 -Compress

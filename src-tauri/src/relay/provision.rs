@@ -118,6 +118,18 @@ pub async fn provision(
     let usable: Vec<(Group, AppType)> = platform_groups
         .into_iter()
         .filter_map(|g| {
+            // SoloAPI exposes these text groups through its Responses/Chat bridges.
+            // Keep their original group identity/key; only choose the local catalog slot.
+            if client.site_origin() == "https://api.soloapi.cc"
+                && matches!(
+                    g.platform.as_str(),
+                    "deepseek" | "kimi" | "zhipu" | "minimax"
+                )
+            {
+                return g
+                    .is_usable_ignoring_platform()
+                    .then_some((g, AppType::Codex));
+            }
             let app_type = super::platform_map::parse_platform(&g.platform)?.app_type()?;
             // 平台对上了还要过 is_usable_for 那几道（active、倍率不离谱）。
             g.is_usable_for(&app_type).then_some((g, app_type))
