@@ -11,10 +11,14 @@ mod codex_runtime;
 mod connections;
 mod desktop;
 mod desktop_formats;
+mod launch;
 mod paths;
+mod wallet;
 pub(crate) use backup::before_write as backup_before_write;
 pub use catalog::*;
 pub use connections::*;
+pub use launch::*;
+pub use wallet::*;
 
 pub(crate) fn selected_desktop_provider(
     provider: &crate::provider::Provider,

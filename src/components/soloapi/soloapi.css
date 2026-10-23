@@ -54,6 +54,41 @@
   background: #f7f8f4;
 }
 
+.solo-wallet {
+  margin: 20px 0;
+}
+.solo-wallet .solo-home-toolbar {
+  margin: 0 0 14px;
+}
+.solo-wallet-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
+  padding: 12px 0;
+}
+.solo-wallet-row > div:first-child {
+  flex: 1;
+  min-width: 150px;
+  overflow-wrap: anywhere;
+}
+.solo-wallet-amount {
+  display: grid;
+  gap: 4px;
+  min-width: 140px;
+}
+.solo-wallet-amount strong {
+  font-size: 24px;
+  color: #195b48;
+}
+.solo-wallet-amount small {
+  color: #687b73;
+  font-size: 12px;
+}
+.solo-wallet-warning {
+  flex-basis: 100%;
+}
+
 .solo-home-toolbar {
   display: flex;
   align-items: center;

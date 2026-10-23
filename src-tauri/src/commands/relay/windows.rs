@@ -3,6 +3,15 @@
 
 use super::*;
 
+// The dedicated SoloAPI client owns this first-party route. Do not depend on
+// upstream directory metadata, and never accept a caller-supplied destination.
+fn soloapi_purchase_url(origin: &str) -> Option<url::Url> {
+    (origin == "https://api.soloapi.cc").then(|| {
+        url::Url::parse("https://api.soloapi.cc/recharge?source=connect")
+            .expect("fixed SoloAPI purchase URL")
+    })
+}
+
 /// 带登录态打开某个中转站的充值页。
 ///
 /// `relay_id` 指定给**哪一行**充值。与 [`relay_login`] / [`relay_balance`] 同形
@@ -38,6 +47,12 @@ async fn open_purchase_window<R: tauri::Runtime>(
 ) -> Result<(), AppError> {
     let site_account = usable_relay(app_handle, relay_id).await?;
 
+    if let Some(target) = soloapi_purchase_url(&site_account.site_origin) {
+        let window = purchase::purchase_window(relay_id, &site_account.site_origin);
+        return dispatch_site_window(app_handle, site_account, window, target).await;
+    }
+
+    // Other inherited sites still require their signed directory configuration.
     // 充值页直接承载付款动作，它指向哪由**签名配置**说了算 —— 客户端不再读站点
     // 公开设置的支付开关去推测 `/purchase` 还是 `/redeem`（那是在替站长决定入口）。
     // 配置没加载 / 这个站没配入口都明确报错，绝不回落到猜测的路由。
@@ -758,5 +773,27 @@ mod tests {
             "不得开第二个窗口"
         );
         drop(held);
+    }
+}
+
+#[cfg(test)]
+mod soloapi_purchase_tests {
+    use super::soloapi_purchase_url;
+    #[test]
+    fn soloapi_purchase_is_fixed_to_first_party_account_page() {
+        assert_eq!(
+            soloapi_purchase_url("https://api.soloapi.cc")
+                .unwrap()
+                .as_str(),
+            "https://api.soloapi.cc/recharge?source=connect"
+        );
+        for origin in [
+            "https://api.soloapi.cc.evil.test",
+            "http://api.soloapi.cc",
+            "https://evil.test",
+            "https://api.soloapi.cc@evil.test",
+        ] {
+            assert!(soloapi_purchase_url(origin).is_none());
+        }
     }
 }

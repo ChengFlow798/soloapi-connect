@@ -1,6 +1,8 @@
-# SoloAPI Connect 0.1.9（测试候选）
+# SoloAPI Connect 0.1.10（测试候选）
 
 本仓为 SoloAPI Connect 独立私有客户端仓库，用于主电脑开发、备用机测试与代码同步。
+
+0.1.10 补齐官网唤起、余额与套餐状态、第一方充值入口和关闭充值窗后的刷新。本地候选包位于 `test-results/connect-website-010-package/`，尚未上传发布；见 [0.1.10 官网联动验收报告](docs/test-reports/2026-10-23-connect-0.1.10.md)。
 
 - **备用机下载、更新、测试和构建：** [GETTING_STARTED.md](GETTING_STARTED.md)
 - **给备用机助手的接手任务：** [CODEX_TASK.md](CODEX_TASK.md)

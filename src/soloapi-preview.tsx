@@ -41,6 +41,21 @@ let records = new URLSearchParams(location.search).has("empty")
 mockIPC((command, args) => {
   const input = args as { app?: string; model?: string; groupId?: number };
   switch (command) {
+    case "soloapi_account_status":
+      return [
+        {
+          id: 1,
+          label: "演示账号",
+          balanceUsd: 20,
+          frozenUsd: 0,
+          activeSubscriptions: 0,
+          state: "funded",
+          error: null,
+          checkedAt: Date.now() / 1000,
+        },
+      ];
+    case "soloapi_take_open_intent":
+      return null;
     case "soloapi_connections":
       return records;
     case "soloapi_catalog":

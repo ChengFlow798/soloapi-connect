@@ -42,7 +42,7 @@ pub struct PreparedGroup {
     pub key_created: bool,
 }
 
-fn client(account: &creds::RelayAccount) -> Result<sub2api::Client, AppError> {
+pub(super) fn client(account: &creds::RelayAccount) -> Result<sub2api::Client, AppError> {
     if account.site_origin != SITE || account.account_id.is_none() {
         return Err(AppError::Config("请先登录 SoloAPI 账号".into()));
     }

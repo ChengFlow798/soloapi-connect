@@ -12,6 +12,9 @@ vi.mock("@tauri-apps/api/core", () => ({
   invoke: (...args: unknown[]) => mocks.invoke(...args),
 }));
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn() }));
+vi.mock("@tauri-apps/api/event", () => ({
+  listen: async () => () => {},
+}));
 vi.mock("@/lib/api/relay", () => ({ relayApi: { importSite: mocks.login } }));
 vi.mock("@/lib/api/settings", () => ({
   settingsApi: { openExternal: vi.fn() },
@@ -66,6 +69,10 @@ beforeEach(() => {
   mocks.login.mockResolvedValue({ relayId: 1 });
   mocks.invoke.mockImplementation(async (command, args) => {
     switch (command) {
+      case "soloapi_account_status":
+        return [];
+      case "soloapi_take_open_intent":
+        return null;
       case "soloapi_connections":
         return connections;
       case "soloapi_catalog":

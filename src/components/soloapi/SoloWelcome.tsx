@@ -12,6 +12,7 @@ import { relayApi } from "@/lib/api/relay";
 import { settingsApi } from "@/lib/api/settings";
 import { cn } from "@/lib/utils";
 import { ConfigLocationPanel } from "./ConfigLocationPanel";
+import { AccountWallet } from "./AccountWallet";
 import {
   groupCategories,
   modelCategory,
@@ -183,6 +184,7 @@ export function SoloWelcome() {
           接入教程 <ExternalLink size={14} />
         </a>
       </div>
+      <AccountWallet showLogin={!app} />
       {app ? (
         <ConnectionWizard
           key={app}
@@ -322,8 +324,9 @@ function ConnectionWizard({
   );
   const visible = groups.filter(
     (g) =>
-      category &&
-      (!g.models.length || g.models.some((m) => modelCategory(m) === category)),
+      !category ||
+      !g.models.length ||
+      g.models.some((m) => modelCategory(m) === category),
   );
   const selectedGroup = groups.find((g) => g.value === selected);
   const visibleModels =
@@ -346,6 +349,7 @@ function ConnectionWizard({
     setSelected("");
     setPrepared(null);
     setModel("");
+    window.dispatchEvent(new Event("soloapi-account-updated"));
   };
   useEffect(() => {
     let active = true;
@@ -536,6 +540,19 @@ function ConnectionWizard({
               <span>03</span>
               <h2>选择分组{app !== "workbuddy" && "和模型"}</h2>
             </div>
+            <Button
+              variant="ghost"
+              disabled={!!busy}
+              aria-pressed={!category}
+              onClick={() => {
+                setCategory("");
+                setSelected("");
+                setPrepared(null);
+                setModel("");
+              }}
+            >
+              全部可用分组
+            </Button>
             <div className="solo-categories" aria-label="模型大类">
               {groupCategories.map((c) => {
                 const count = groups.filter(
@@ -569,7 +586,7 @@ function ConnectionWizard({
                 <select
                   aria-label="小分组"
                   value={selected}
-                  disabled={!!busy || !category}
+                  disabled={!!busy || !groups.length}
                   onChange={(e) => selectGroup(e.target.value)}
                 >
                   <option value="">选择分组</option>

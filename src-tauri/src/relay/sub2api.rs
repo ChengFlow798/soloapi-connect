@@ -823,6 +823,15 @@ impl Client {
             .map(|subscriptions| subscriptions.unwrap_or_default())
     }
 
+    pub async fn list_active_subscriptions(&self) -> Result<Vec<UserSubscription>, AppError> {
+        self.send_optional(
+            self.http.get(self.url("/subscriptions/active")),
+            "获取有效套餐",
+        )
+        .await
+        .map(|subscriptions| subscriptions.unwrap_or_default())
+    }
+
     /// 拉当前用户的**分组专属倍率**（`GET /api/v1/groups/rates`），键是分组 id。
     ///
     /// ## 它是「分组基础倍率」之外的另一半

@@ -314,6 +314,15 @@ fn handle_deeplink_url(
         return false;
     }
 
+    // Website navigation is intentionally handled before credential/import links.
+    if let Some(result) = crate::soloapi::handle_website_open(app, url_str) {
+        if let Err(message) = result {
+            log::warn!("Website open link rejected: {message}");
+        }
+        focus_main(app);
+        return true;
+    }
+
     log::info!(
         "✓ Deep link URL detected from {source}: {}",
         url_for_log(url_str)
@@ -756,6 +765,8 @@ pub fn run() {
             soloapi::soloapi_preflight,
             soloapi::soloapi_desktop_groups,
             soloapi::soloapi_catalog,
+            soloapi::soloapi_account_status,
+            soloapi::soloapi_take_open_intent,
             soloapi::soloapi_prepare_group,
             soloapi::soloapi_connections,
             soloapi::soloapi_open_connection,
@@ -774,6 +785,7 @@ pub fn run() {
             secrets::startup::restore_startup_vault,
             commands::relay_check_session,
             commands::relay_import_site,
+            commands::relay_purchase,
             commands::relay_refresh,
             commands::relay_list_relays,
             commands::open_external,
