@@ -1,8 +1,10 @@
-# SoloAPI Connect 0.1.10（测试候选）
+# 速算通 0.2.0（Windows 测试版）
 
-本仓为 SoloAPI Connect 独立私有客户端仓库，用于主电脑开发、备用机测试与代码同步。
+本仓为速算通（原 SoloAPI Connect）独立私有客户端仓库，用于主电脑开发、备用机测试与代码同步。
 
-0.1.10 补齐官网唤起、余额与套餐状态、第一方充值入口和关闭充值窗后的刷新。本地候选包位于 `test-results/connect-website-010-package/`，尚未上传发布；见 [0.1.10 官网联动验收报告](docs/test-reports/2026-10-23-connect-0.1.10.md)。
+0.2.0 已随新站 [susuantoken.com](https://susuantoken.com/connect) 发布：助手更名为速算通，使用新站登录和充值入口，新旧域名同一账号合并展示，保留既有 Key 与模型 API 配置身份。用户登录后已完成真实余额、充值页、热唤起、冷启动和刷新不改 Key 验证；见 [0.2.0 迁移准备验收报告](docs/test-reports/2026-10-23-susuan-0.2.0.md)。
+
+[下载 Windows x64 安装包](https://susuantoken.com/downloads/SusuanToken-0.2.0-windows-x64-setup.exe)。这是未签名测试版；安装包校验值见报告。保留 `cc.soloapi.connect` 内部身份、`SoloAPIConnect.exe` 文件名和 `soloapi://` 协议，已有数据与链接继续兼容。
 
 - **备用机下载、更新、测试和构建：** [GETTING_STARTED.md](GETTING_STARTED.md)
 - **给备用机助手的接手任务：** [CODEX_TASK.md](CODEX_TASK.md)
@@ -45,7 +47,7 @@ SoloAPI 专用模型接入助手，Windows x64 测试版。提供 GPT / Codex、
 
 路径依据：[Claude Code 设置](https://code.claude.com/docs/en/settings)、[环境变量](https://code.claude.com/docs/en/env-vars)、[Claude Desktop 官方配置位置](https://claude.com/docs/third-party/claude-desktop/configuration)、[Codex 配置位置](https://learn.chatgpt.com/docs/config-file/config-advanced#config-and-state-locations)。
 
-本站：https://soloapi.cc；控制台：https://api.soloapi.cc；教程：https://soloapi.cc/docs/。
+新站与控制台：https://susuantoken.com；接入指南：https://susuantoken.com/connect。原站及原模型 API 地址继续兼容；本轮不迁移模型流量或数据库。
 
 ## WorkBuddy 与官方 DSH 桌面版（0.1.6）
 
@@ -56,6 +58,6 @@ SoloAPI 专用模型接入助手，Windows x64 测试版。提供 GPT / Codex、
 - 两者均保留按实际路径隔离的加密首次备份、恢复前快照、并发修改检查和写入回读。恢复前必须完全退出；DSH 运行时可能自动补写配置。DSH 的共享凭据只恢复助手自己的 Key 引用，保留其他后来更新的登录记录。
 - 大分类只组织助手中的可用目录，不更改服务端分组平台、计费或权限。混合分组可出现在多个类别，Key 身份不变。
 
-官网后续联动见 [官网联动方案](docs/WEBSITE-INTEGRATION-PLAN.md)。本站配置仍通过原登录流程领取；这一版尚未替换官网的 CCS 入口。
+官网联动方案见 [官网联动方案](docs/WEBSITE-INTEGRATION-PLAN.md)。0.2.0 已在新站替换 CCS 入口，下载、登录、准备额度后，在助手内选择软件和分组；旧站尚未切换。
 
 初版验证范围见 [0.1.6 验收报告](docs/test-reports/2026-10-22-workbuddy-dsh.md)。0.1.7 修复了 PowerShell 模块路径继承和 WorkBuddy 后台子进程定位问题，安装包及真实客户端验收见 [0.1.7 真实调用报告](docs/test-reports/2026-10-22-workbuddy-dsh-live.md)。

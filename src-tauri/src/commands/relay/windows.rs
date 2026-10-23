@@ -6,8 +6,8 @@ use super::*;
 // The dedicated SoloAPI client owns this first-party route. Do not depend on
 // upstream directory metadata, and never accept a caller-supplied destination.
 fn soloapi_purchase_url(origin: &str) -> Option<url::Url> {
-    (origin == "https://api.soloapi.cc").then(|| {
-        url::Url::parse("https://api.soloapi.cc/recharge?source=connect")
+    crate::soloapi::official_site(origin).then(|| {
+        url::Url::parse(&format!("{origin}/recharge?source=connect"))
             .expect("fixed SoloAPI purchase URL")
     })
 }
@@ -781,6 +781,12 @@ mod soloapi_purchase_tests {
     use super::soloapi_purchase_url;
     #[test]
     fn soloapi_purchase_is_fixed_to_first_party_account_page() {
+        assert_eq!(
+            soloapi_purchase_url("https://susuantoken.com")
+                .unwrap()
+                .as_str(),
+            "https://susuantoken.com/recharge?source=connect"
+        );
         assert_eq!(
             soloapi_purchase_url("https://api.soloapi.cc")
                 .unwrap()

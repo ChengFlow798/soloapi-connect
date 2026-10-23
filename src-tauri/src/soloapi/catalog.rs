@@ -10,6 +10,36 @@ use serde::Serialize;
 use tauri::Manager;
 
 pub(super) const SITE: &str = "https://api.soloapi.cc";
+pub(crate) const WEBSITE: &str = "https://susuantoken.com";
+pub(crate) fn official_site(site: &str) -> bool {
+    matches!(site, SITE | WEBSITE)
+}
+
+// Both explicitly trusted web origins use the same production account database.
+// Preserve the old provider namespace and API URL; never move or delete secrets.
+pub(super) fn official_accounts(accounts: Vec<creds::RelayAccount>) -> Vec<creds::RelayAccount> {
+    let now = chrono::Utc::now().timestamp();
+    let score = |a: &creds::RelayAccount| {
+        u8::from(a.can_refresh(now)) * 2 + u8::from(a.site_origin == WEBSITE)
+    };
+    let mut rows: Vec<creds::RelayAccount> = Vec::new();
+    for account in accounts
+        .into_iter()
+        .filter(|a| official_site(&a.site_origin))
+    {
+        if let Some(index) = rows
+            .iter()
+            .position(|a| account.account_id.is_some() && a.account_id == account.account_id)
+        {
+            if score(&account) > score(&rows[index]) {
+                rows[index] = account;
+            }
+        } else {
+            rows.push(account);
+        }
+    }
+    rows
+}
 static PREPARE_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 #[derive(Serialize)]
@@ -43,11 +73,11 @@ pub struct PreparedGroup {
 }
 
 pub(super) fn client(account: &creds::RelayAccount) -> Result<sub2api::Client, AppError> {
-    if account.site_origin != SITE || account.account_id.is_none() {
-        return Err(AppError::Config("请先登录 SoloAPI 账号".into()));
+    if !official_site(&account.site_origin) || account.account_id.is_none() {
+        return Err(AppError::Config("请先登录速算通账号".into()));
     }
     sub2api::Client::new(
-        SITE,
+        &account.site_origin,
         &account.auth_token,
         account.account_id,
         account.user_agent.as_deref(),
@@ -136,7 +166,7 @@ pub async fn soloapi_catalog(app_handle: tauri::AppHandle) -> Result<Vec<Catalog
         creds::list(&conn, &vault).map_err(|e| e.to_string())?
     };
     let mut rows = Vec::new();
-    for account in accounts.into_iter().filter(|a| a.site_origin == SITE) {
+    for account in official_accounts(accounts) {
         let result = crate::commands::relay_read_with_refresh_retry(
             &app_handle,
             account.id,
@@ -372,6 +402,48 @@ fn persist_prepared(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn susuan_alias_keeps_accounts_separate_and_preserves_legacy_provider_identity() {
+        let account = |id, owner, origin: &str| creds::RelayAccount {
+            id,
+            account_id: Some(owner),
+            site_origin: origin.into(),
+            site_name: "test".into(),
+            backend_kind: creds::BackendKind::Sub2Api,
+            api_base_url: format!("{SITE}/v1"),
+            account_label: "test".into(),
+            login_identifier: "test@example.invalid".into(),
+            auth_token: "test-only".into(),
+            refresh_token: None,
+            token_expires_at: None,
+            user_agent: None,
+            cf_clearance: None,
+            pricing_synced_at: None,
+            sort_index: 0,
+        };
+        let legacy = account(1, 7, SITE);
+        let current = account(3, 7, WEBSITE);
+        let other = account(2, 8, SITE);
+        let foreign = account(4, 7, "https://susuantoken.com.evil.test");
+        let rows = official_accounts(vec![
+            legacy.clone(),
+            other,
+            foreign.clone(),
+            current.clone(),
+        ]);
+        assert_eq!(rows.iter().map(|a| a.id).collect::<Vec<_>>(), vec![3, 2]);
+        assert_eq!(client(&current).unwrap().site_origin(), WEBSITE);
+        assert!(client(&foreign).is_err());
+        let mut expired = current;
+        expired.auth_token.clear();
+        assert_eq!(official_accounts(vec![legacy, expired])[0].id, 1);
+        assert_eq!(SITE, "https://api.soloapi.cc");
+        assert_eq!(
+            managed::provider_id_for(SITE, Some(7), 33),
+            managed::provider_id_for("https://api.soloapi.cc", Some(7), 33)
+        );
+    }
 
     #[tokio::test]
     async fn soloapi_on_demand_retries_reuse_only_selected_key_and_never_delete_missing_groups() {

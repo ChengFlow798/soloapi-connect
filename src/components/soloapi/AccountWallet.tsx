@@ -105,7 +105,7 @@ export function AccountWallet({ showLogin = true }: { showLogin?: boolean }) {
     setBusy(true);
     setError("");
     try {
-      await relayApi.importSite("https://api.soloapi.cc");
+      await relayApi.importSite("https://susuantoken.com");
       await refresh();
     } catch {
       setError("登录未完成，请重试。");
@@ -116,7 +116,7 @@ export function AccountWallet({ showLogin = true }: { showLogin?: boolean }) {
   return (
     <section className="solo-panel solo-wallet" aria-label="账户余额与套餐">
       <div className="solo-home-toolbar">
-        <h2>SoloAPI 账户</h2>
+        <h2>速算通账户</h2>
         <Button
           variant="outline"
           disabled={busy}
@@ -171,7 +171,7 @@ export function AccountWallet({ showLogin = true }: { showLogin?: boolean }) {
       ))}
       {showLogin && (
         <Button variant="ghost" disabled={busy} onClick={() => void login()}>
-          {rows.length ? "登录其他账户 / 重新登录" : "注册或登录 SoloAPI"}
+          {rows.length ? "登录其他账户 / 重新登录" : "注册或登录速算通"}
         </Button>
       )}
       {rows.length > 0 && (

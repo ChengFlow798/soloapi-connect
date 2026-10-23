@@ -13,6 +13,7 @@ import { settingsApi } from "@/lib/api/settings";
 import { cn } from "@/lib/utils";
 import { ConfigLocationPanel } from "./ConfigLocationPanel";
 import { AccountWallet } from "./AccountWallet";
+import susuanWordmark from "@/assets/susuan/wordmark-v1.png";
 import {
   groupCategories,
   modelCategory,
@@ -20,7 +21,7 @@ import {
 } from "./groupCategories";
 import "./soloapi.css";
 
-const SITE = "https://api.soloapi.cc";
+const SITE = "https://susuantoken.com";
 export const targets = [
   { id: "codex", name: "GPT / Codex", sub: "桌面工作与编程", glyph: "✳" },
   {
@@ -168,7 +169,12 @@ export function SoloWelcome() {
       }}
     >
       <div className="solo-eyebrow">
-        <span className="solo-dot" /> SOLOAPI CONNECT{" "}
+        <span className="solo-dot" />
+        <img
+          className="susuan-wordmark"
+          src={susuanWordmark}
+          alt="速算通"
+        />{" "}
         <span className="solo-version">Windows 测试版</span>
       </div>
       <div className="solo-heading">
@@ -180,7 +186,7 @@ export function SoloWelcome() {
               : "已配置的软件直接打开。需要时，再更换分组或模型。"}
           </p>
         </div>
-        <a href="https://soloapi.cc/docs/">
+        <a href="https://susuantoken.com/connect">
           接入教程 <ExternalLink size={14} />
         </a>
       </div>
@@ -500,7 +506,7 @@ function ConnectionWizard({
           <section className="solo-panel">
             <div className="solo-panel-title">
               <span>02</span>
-              <h2>登录 SoloAPI</h2>
+              <h2>登录速算通</h2>
             </div>
             <p className="solo-hint">
               使用官网注册、充值的同一账号。只有选定分组时才申请或复用对应 Key。
@@ -509,7 +515,7 @@ function ConnectionWizard({
               <Button
                 disabled={!!busy}
                 onClick={() =>
-                  void run("请在 SoloAPI 页面完成登录", async () => {
+                  void run("请在速算通页面完成登录", async () => {
                     await relayApi.importSite(SITE);
                     await refresh();
                   })
@@ -517,7 +523,7 @@ function ConnectionWizard({
               >
                 {accounts.length
                   ? "登录其他账户 / 重新登录"
-                  : "注册或登录 SoloAPI"}
+                  : "注册或登录速算通"}
               </Button>
               <Button
                 variant="outline"

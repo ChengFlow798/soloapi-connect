@@ -59,7 +59,7 @@ pub fn soloapi_desktop_groups(
         AppType::GrokBuild,
     ] {
         for mut row in crate::commands::list_relays_impl(&state, app).map_err(|e| e.to_string())? {
-            if row.site_origin != "https://api.soloapi.cc" {
+            if !catalog::official_site(&row.site_origin) {
                 continue;
             }
             for tier in &mut row.tiers {
@@ -642,7 +642,7 @@ fn validate_origin(base: &str) -> Result<url::Url, String> {
         || url.query().is_some()
         || url.fragment().is_some()
     {
-        return Err("此向导只验证 SoloAPI 官方接口，请重新获取站点配置".into());
+        return Err("此向导只验证速算通官方接口，请重新获取站点配置".into());
     }
     Ok(url)
 }

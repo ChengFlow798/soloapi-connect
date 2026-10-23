@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "SoloAPI Connect",
+  "productName": "速算通",
   "mainBinaryName": "SoloAPIConnect",
-  "version": "0.1.10",
+  "version": "0.2.0",
   "identifier": "cc.soloapi.connect",
   "build": {
     "frontendDist": "../dist",
@@ -73,7 +73,7 @@
       "../LICENSE": "LICENSE.txt"
     },
     "copyright": "Copyright (c) 2025 Jason Young; Copyright (c) 2026 SailingLoong; SoloAPI modifications.",
-    "homepage": "https://soloapi.cc"
+    "homepage": "https://susuantoken.com"
   },
   "plugins": {
     "deep-link": {

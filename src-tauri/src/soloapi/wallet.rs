@@ -68,10 +68,7 @@ pub async fn soloapi_account_status(
         creds::list(&conn, &vault).map_err(|e| e.to_string())?
     };
     let mut rows = Vec::new();
-    for a in accounts
-        .into_iter()
-        .filter(|a| a.site_origin == super::catalog::SITE)
-    {
+    for a in super::catalog::official_accounts(accounts) {
         let result =
             crate::commands::relay_read_with_refresh_retry(&app_handle, a.id, |a| async move {
                 let client = super::catalog::client(&a)?;

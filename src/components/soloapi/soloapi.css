@@ -687,3 +687,5 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+.susuan-wordmark { width: 154px; height: auto; display: block; }
+.dark .susuan-wordmark { filter: brightness(0) invert(1); }

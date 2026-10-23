@@ -316,7 +316,7 @@ pub(super) fn record(
         crate::relay::creds::list(&conn, &vault)
             .map_err(|e| e.to_string())?
             .into_iter()
-            .find(|a| a.site_origin == super::catalog::SITE && a.account_id == account_id)
+            .find(|a| super::catalog::official_site(&a.site_origin) && a.account_id == account_id)
             .map(|a| a.account_label)
             .unwrap_or_default()
     };

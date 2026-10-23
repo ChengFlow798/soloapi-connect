@@ -147,7 +147,7 @@ async function select(category = "GPT", value = "1:21") {
   await screen.findByRole("button", { name: "位置已确认 · 可重新核对" });
 }
 
-describe("SoloAPI saved connections and on-demand provisioning", () => {
+describe("速算通 saved connections and on-demand provisioning", () => {
   it("shows saved enabled configuration independently of process state and opens without configuring", async () => {
     connections = [configured];
     render(<SoloWelcome />);
@@ -187,7 +187,7 @@ describe("SoloAPI saved connections and on-demand provisioning", () => {
       screen.getByRole("button", { name: "登录其他账户 / 重新登录" }),
     );
     await waitFor(() =>
-      expect(mocks.login).toHaveBeenCalledWith("https://api.soloapi.cc"),
+      expect(mocks.login).toHaveBeenCalledWith("https://susuantoken.com"),
     );
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "刷新分组" })).toBeEnabled(),
