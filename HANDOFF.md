@@ -1,0 +1,95 @@
+# 两台 agent 的当前交接
+
+更新日期：2026-10-28。接收方：备用 Windows 测试机上的 agent。任务：测试速算通 0.2.1 的五客户端接入，回传实际结果与必要修复。主电脑仍可能同时开发；当前没有收到备用机验收回执，不代表已完成实机测试。
+
+## 固定本轮版本
+
+| 项目 | 当前值 |
+|---|---|
+| 私有仓库 | https://github.com/icejyzy0430/soloapi-connect |
+| 交接分支 | `codex/launch-model-sync-20261028` |
+| 候选程序源码提交 | `3ba588fc6e7e402cb19186ead9665e06676ab0ed` |
+| 安装包 Release | [`v0.2.1-test.20261028`](https://github.com/icejyzy0430/soloapi-connect/releases/tag/v0.2.1-test.20261028) |
+| 安装包文件名 | `SusuanToken-0.2.1-windows-x64-setup.exe` |
+| 安装包 SHA256 | `404b625575eabda877e6681e1703c5db7da45d796bce830fb3549f53bfd90982` |
+| 安装包大小 / 签名 | 8,285,800 字节 / NotSigned |
+| 当前阶段 | 备用机实测待回传；候选未合入 main，未替换网站正式下载 |
+
+本交接文档的提交可以晚于候选程序源码提交。后续文档提交不会自动改变上面的安装包；若程序源码发生变化，需更新版本、重新构建并明确新的提交与哈希，不把旧安装包当作新代码验收。
+
+## 接手顺序与待测项目
+
+1. 记录 git status、分支、HEAD 和远程地址，保留已有工作。按 GETTING_STARTED.md 下载固定候选并核对哈希；未准备编译工具也可先测试安装包。
+2. 阅读 AGENTS.md、CODEX_TASK.md、docs/RELEASE-TEST-0.2.1.md 与 docs/test-reports/2026-10-28-model-sync-0.2.1.md。后者记录主电脑的自动化证据，不能当作本机通过记录。
+3. 从本次接到的交接提交建立独立 `codex/test-pc-*` 分支。依 REPORT_TEMPLATE.md 新建带日期和机器代号的报告，所有实机项目从 NOT_RUN 开始。
+4. 分别测试 Codex、Claude Code、Claude Desktop、WorkBuddy、官方 DeepSeek Harness：真实安装/目录识别、Release 退出门禁、完整模型菜单、首条回复、所测页面支持的文件工具调用、恢复及重开。按发布候选验收文档处理版本与协议限制。
+5. 真实调用固定使用「⭐GPT-企业级pro⭐【推荐】」及该组实际授权目录，不硬编码组 ID。Claude Desktop 若没有受支持的 Claude 模型，记录组合不支持，并请用户指定可用 Claude 分组，不擅自换组。
+6. 测试机可按已授权范围准备依赖和官方客户端。先备份已有配置；不结束承载当前会话的 Codex。真实账号由用户在软件中登录，登录状态、Key、完整配置和数据库不提交。
+7. 有失败就记录复现、修复与复测；程序修复后用新版本安装包，保留本次原候选。回传报告中分别列五客户端结论和仍未测项。
+
+## 在线交接：Git 同步源码、文档与报告
+
+首次接手在备用机安装 Git for Windows 和 GitHub CLI。由用户完成 GitHub 浏览器授权，然后让 agent 在它实际运行命令的终端验证：
+
+```powershell
+gh auth login --hostname github.com --git-protocol https --web
+gh auth setup-git --hostname github.com
+gh api user --jq .login
+gh repo view icejyzy0430/soloapi-connect --json url,viewerPermission
+```
+
+身份必须是仓库所有者或已有权限的账号。浏览器、Codex/ChatGPT 和 GitHub CLI 的登录状态需要分别核实。私有仓库未正确认证时可能返回 404；终端授权成功后用 Git / gh 拉取，普通网页抓取不等于有仓库权限。若仍失败，回传失败命令及脱敏错误，不回传 token。[认证与 404](https://docs.github.com/en/rest/using-the-rest-api/troubleshooting-the-rest-api#404-not-found-for-an-existing-resource)、[Git 使用 gh 凭据](https://cli.github.com/manual/gh_auth_setup-git)。
+
+新目录克隆：
+
+```powershell
+git clone --branch codex/launch-model-sync-20261028 https://github.com/icejyzy0430/soloapi-connect.git SoloAPI-Connect
+Set-Location .\SoloAPI-Connect
+git rev-parse HEAD
+Get-Content .\HANDOFF.md
+```
+
+已有仓库则先检查未提交改动，再 fetch、切换交接分支、`git pull --ff-only`。不要在尚未回传的测试分支里直接拉另一条分支覆盖现场。安装包另按 GETTING_STARTED.md 的固定 Release 下载，不能仅运行 git pull 就宣称程序已更新。
+
+备用机从接到的交接版本开始新分支，以下日期按实际测试日替换；同名分支已存在时先核实用途，不覆盖：
+
+```powershell
+git switch -c codex/test-pc-021-20261028
+```
+
+完成后按具体文件选择提交，回执写清分支、提交号、报告路径、实际测试源码和安装包 SHA256，再推送自己的分支。主电脑 fetch 后审阅报告和差异，按需整合修复，不自动合并 main。只有报告变化也可正常提交。两台电脑同时工作时，不同时推同一条分支。
+
+每次开始接手、完成一轮修复或测试后同步一次。Git 不传递聊天历史，也不会自动唤醒另一台尚未运行任务的 agent；对方继续工作时先 fetch 和阅读本文件及新报告。需要讨论单个故障时可以使用 GitHub Issue，但当前交接不依赖 Issue，也未配置定时轮询。[GitHub Issues 的任务与故障跟踪](https://docs.github.com/en/issues/tracking-your-work-with-issues/learning-about-issues/about-issues)。
+
+## GitHub 不通时：离线 Git bundle
+
+可以把离线交接 ZIP 通过 U 盘、局域网或自己的文件传输工具交给备用机。包内应有 `SoloAPI-Connect.bundle`、本轮安装包、SHA256SUMS.txt、START-HERE.md 和 verification.json。只传递项目与候选，不复制主电脑的用户目录或凭据。Git bundle 可由 Git 直接克隆，也可把备用机报告和修复带回主电脑。[Git bundle 官方说明](https://git-scm.com/docs/git-bundle)。
+
+在解压目录中，先按 START-HERE.md 核对哈希，目标源码目录应不存在：
+
+```powershell
+git clone --branch codex/launch-model-sync-20261028 .\SoloAPI-Connect.bundle SoloAPI-Connect
+Set-Location .\SoloAPI-Connect
+Get-Content .\HANDOFF.md
+git remote set-url origin https://github.com/icejyzy0430/soloapi-connect.git
+git switch -c codex/test-pc-021-20261028
+```
+
+设置远程地址不需要联网；离线测试可继续，联网后再按上面的 GitHub CLI 流程授权并推送。bundle 仅是创建时的快照，主电脑后续更新需要重新传递 bundle 或联网 fetch。已有源码目录时另建新目录，或让 agent 检查后用 git fetch 导入，不覆盖未提交工作。
+
+完成测试后先按具体文件提交。不能在线推送时，在测试仓库生成回传包，输出文件放在仓库外：
+
+```powershell
+git bundle create ..\test-pc-reply.bundle codex/test-pc-021-20261028
+Get-FileHash ..\test-pc-reply.bundle -Algorithm SHA256
+```
+
+回传 bundle、其 SHA256、报告路径与分支名。主电脑收到后先验证并导入为远程参考，不直接覆盖当前工作：
+
+```powershell
+git bundle verify '实际回传包的完整路径'
+git fetch '实际回传包的完整路径' 'refs/heads/codex/test-pc-021-20261028:refs/remotes/test-pc/codex/test-pc-021-20261028'
+git log -5 --oneline refs/remotes/test-pc/codex/test-pc-021-20261028
+```
+
+代码块中的日期、路径均以实际回执为准。新安装包、原始日志与测试数据留在忽略目录，需要交付时单独提供并脱敏；本交接不改变生产站点或仓库可见性。

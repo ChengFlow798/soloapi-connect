@@ -1,6 +1,6 @@
 # 备用机接手任务
 
-请在这台备用 Windows 电脑上测试本仓的速算通 / SoloAPI Connect 0.2.1 候选。先读 AGENTS.md、GETTING_STARTED.md、docs/RELEASE-TEST-0.2.1.md 和 docs/test-reports/2026-10-28-model-sync-0.2.1.md。TEST_PLAN.md 和 docs/BASELINE.md 供历史范围对照。
+请在这台备用 Windows 电脑上测试本仓的速算通 / SoloAPI Connect 0.2.1 候选。先读 AGENTS.md、HANDOFF.md、GETTING_STARTED.md、docs/RELEASE-TEST-0.2.1.md 和 docs/test-reports/2026-10-28-model-sync-0.2.1.md。TEST_PLAN.md 和 docs/BASELINE.md 供历史范围对照。
 
 检查 git status、当前分支、远程地址与工具环境，保留已有修改。源码位于仓库根目录，不需要寻找 Sub2API 工程或旧电脑的目录。
 
@@ -8,7 +8,7 @@
 
 可安装所需测试依赖与官方客户端、安装/卸载本助手、创建独立测试数据、复现问题、修复客户端代码并重新构建。修改已有配置前备份；不要连接或改动生产服务器，不操作承载当前会话的 Codex 进程。真实账号登录由我在软件中完成。
 
-需要修复时创建 codex/ 前缀分支，修复后执行对应回归与实际复测。完成后将本次客户端源码修改、必要的脱敏报告提交并推送到本私有仓库的工作分支，告知分支名和提交号供主电脑拉取；不要强制推送或自动发布生产版本。没有代码修改时不用创建空提交。
+主电脑可能仍在开发，请从接到的交接版本创建独立 codex/test-pc-* 分支；修复后执行对应回归与实际复测。完成后将本次客户端源码修改、必要的脱敏报告提交并推送到本私有仓库的工作分支，告知分支名、提交号、报告路径和实际测试包哈希供主电脑拉取；离线则按 HANDOFF.md 导出回传 bundle。只有报告变化也可以提交，不创建空提交；不要强制推送或自动发布生产版本。
 
 用 REPORT_TEMPLATE.md 记录结果。分别验收 Codex、Claude Code、Claude Desktop、WorkBuddy、官方 DSH 的真实自动定位、Release 退出门禁、模型菜单、首条回复、文件工具调用和恢复。Claude Code 完整菜单需要 2.1.242 或更新版本；WorkBuddy 导入完整列表后由用户自行选模型；DSH 检查完整列表与新会话默认模型。固定真实调用组与不兼容组合按 RELEASE-TEST-0.2.1.md 处理，不擅自换组掩盖线路或客户端限制。
 

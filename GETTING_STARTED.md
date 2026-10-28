@@ -6,6 +6,8 @@
 
 **当前测试候选是速算通 0.2.1。** 仓库地址不变，请使用 `codex/launch-model-sync-20261028` 分支和 [v0.2.1-test.20261028 预发布](https://github.com/icejyzy0430/soloapi-connect/releases/tag/v0.2.1-test.20261028)。`main`、旧版本标签及网站的正式下载不是本轮候选入口。
 
+两台 agent 每次接手先读 [HANDOFF.md](HANDOFF.md)，按其中固定的源码提交与安装包测试，再把报告和修复提交回测试分支。GitHub 暂时无法访问时，可通过该文档中的 Git bundle 流程离线交接。
+
 ## 备用机第一次下载
 
 安装 [Git for Windows](https://git-scm.com/downloads/win) 和 [GitHub CLI](https://cli.github.com/)，重新打开 PowerShell。登录 icejyzy0430，或登录已获本私有仓库授权的账号：
@@ -14,6 +16,8 @@
 gh auth login --hostname github.com --git-protocol https --web
 gh auth setup-git
 ```
+
+私有仓库访问 404 时，先在备用机 agent 实际使用的终端执行 `gh api user --jq .login` 和 `gh repo view icejyzy0430/soloapi-connect --json url,viewerPermission`。Codex/ChatGPT 登录、浏览器 GitHub 登录和终端 Git 认证是不同入口；普通网页抓取不能代替已授权的 GitHub CLI。不要发送密码或 token，具体排查见 HANDOFF.md。
 
 在准备存放项目的目录运行下面命令；目标 SoloAPI-Connect 文件夹应尚不存在：
 

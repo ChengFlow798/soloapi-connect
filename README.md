@@ -12,6 +12,7 @@
 
 [下载 Windows x64 安装包](https://susuantoken.com/downloads/SusuanToken-0.2.0-windows-x64-setup.exe)。这是未签名测试版；安装包校验值见报告。保留 `cc.soloapi.connect` 内部身份、`SoloAPIConnect.exe` 文件名和 `soloapi://` 协议，已有数据与链接继续兼容。
 
+- **两台 agent 的当前交接入口：** [HANDOFF.md](HANDOFF.md)（候选版本、待测项目、报告回传与离线交接）
 - **备用机下载、更新、测试和构建：** [GETTING_STARTED.md](GETTING_STARTED.md)
 - **给备用机助手的接手任务：** [CODEX_TASK.md](CODEX_TASK.md)
 - **测试清单与报告：** [TEST_PLAN.md](TEST_PLAN.md)、[REPORT_TEMPLATE.md](REPORT_TEMPLATE.md)

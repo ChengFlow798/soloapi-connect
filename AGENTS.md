@@ -1,12 +1,13 @@
 # SoloAPI Connect 独立客户端仓库
 
-先读 README.md、GETTING_STARTED.md 和 TEST_PLAN.md。本仓只维护 SoloAPI Connect 桌面客户端，源码直接位于根目录的 src/、src-tauri/，不是 SoloAPI 服务端工程。
+先读 HANDOFF.md、README.md、GETTING_STARTED.md 和 TEST_PLAN.md。HANDOFF.md 是两台电脑接手时的当前任务入口，包含候选版本、待测范围与回传方式。本仓只维护 SoloAPI Connect 桌面客户端，源码直接位于根目录的 src/、src-tauri/，不是 SoloAPI 服务端工程。
 
 ## 开发与同步
 
 - 初始同步基线为 0.1.5；当前备用机测试候选为 0.2.1，使用 `codex/launch-model-sync-20261028` 分支和 `v0.2.1-test.20261028` 预发布。两台电脑都使用本私有仓库；旧 Sub2API 工作区中的客户端目录只作为历史来源，不再作为同步入口。
 - 每轮先检查 git status、当前分支和远程地址。保留已有改动；不要强制推送、重置工作区或自动删除未提交文件。
-- 功能与测试修复使用 codex/ 前缀分支。同一轮工作在两台电脑上使用同一条分支，换电脑前提交并推送，接手电脑先拉取。用户要求上传或同步时可以推送相应分支；合并到 main 前说明改动和检查结果。
+- 功能与测试修复使用 codex/ 前缀分支。轮流接手可使用同一条分支，换电脑前提交并推送，接手电脑先拉取；两台电脑同时工作时，备用机从交接版本新建 codex/test-pc-* 分支，报告与修复在该分支回传，由主电脑审阅后整合，不同时推同一条分支。用户要求上传或同步时可以推送相应分支；合并到 main 前说明改动和检查结果。
+- 每轮交接更新 HANDOFF.md，固定源码提交、Release 标签、安装包 SHA256、已完成/待办与所需回执。新电脑用 REPORT_TEMPLATE.md 另存具备机器代号的脱敏报告，注明实际测试提交、安装包哈希与回传分支。聊天记录不会自动同步；不要用“已同步”代替远程提交和下载校验。离线时按 HANDOFF.md 使用 Git bundle，保留相同的版本和报告约定。
 - 按文件选择提交范围。node_modules、target、下载的安装包、test-results、真实配置、密钥、日志、认证文件与数据库不进入 Git。
 - UPSTREAM.lock.json 记录引入时的上游基线。docs/upstream/CLAUDE.md 是上游设计约定存档，其中公开仓工作流、外部 design 仓和版本规则不代表本仓已经配置了这些设施。原上游工作流文件为保持源码和历史测试完整而保留；本私有仓库 GitHub Actions 已禁用。启用前需逐项改为本项目的行为，不能直接运行原上游发布/部署流程。
 
