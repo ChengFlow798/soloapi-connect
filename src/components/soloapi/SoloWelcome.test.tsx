@@ -148,6 +148,21 @@ async function select(category = "GPT", value = "1:21") {
 }
 
 describe("速算通 saved connections and on-demand provisioning", () => {
+  it("marks legacy connections as needing a model sync without claiming their old count was verified", async () => {
+    connections = [
+      {
+        ...configured,
+        status: "needsModelSync",
+        message: "旧记录需要同步",
+        modelCount: 1,
+      },
+    ];
+    render(<SoloWelcome />);
+    await screen.findByText("模型列表待同步");
+    expect(screen.queryByText(/已核对 1 个模型/)).not.toBeInTheDocument();
+    expect(calls("soloapi_prepare_group")).toHaveLength(0);
+    expect(calls("soloapi_connect_client")).toHaveLength(0);
+  });
   it("shows saved enabled configuration independently of process state and opens without configuring", async () => {
     connections = [configured];
     render(<SoloWelcome />);
@@ -220,7 +235,10 @@ describe("速算通 saved connections and on-demand provisioning", () => {
       locationToken: "confirmed-location",
       providerId: "provider-21",
     });
-    expect(calls("soloapi_prepare_group")).toHaveLength(1);
+    expect(calls("soloapi_prepare_group")).toHaveLength(2);
+    expect(calls("soloapi_prepare_group")[1][1]).toEqual(
+      calls("soloapi_prepare_group")[0][1],
+    );
   });
   it.each([
     ["Claude Code 命令行版", "claude"],
@@ -308,7 +326,53 @@ describe("速算通 saved connections and on-demand provisioning", () => {
     fireEvent.click(screen.getByRole("button", { name: /配置并打开/ }));
     await screen.findByText("配置已启用");
     expect(screen.getByRole("status")).toHaveTextContent("启动暂未完成");
-    expect(calls("soloapi_prepare_group")).toHaveLength(1);
+    expect(calls("soloapi_prepare_group")).toHaveLength(2);
+  });
+  it("does not write if the selected model loses authorization before applying", async () => {
+    await enter();
+    await select();
+    nextPrepared = {
+      ...prepared,
+      models: ["gpt-replacement"],
+      model: "gpt-replacement",
+    };
+    fireEvent.click(screen.getByRole("button", { name: /配置并打开/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "现有配置未修改",
+    );
+    expect(calls("soloapi_connect_client")).toHaveLength(0);
+    expect(calls("soloapi_open_connection")).toHaveLength(0);
+  });
+  it("refreshes the selected group's model menu without losing a still-available selection", async () => {
+    await enter();
+    await select();
+    fireEvent.change(screen.getByLabelText("模型"), {
+      target: { value: "gpt-two" },
+    });
+    nextPrepared = { ...prepared, models: ["gpt-one", "gpt-two", "gpt-three"] };
+    fireEvent.click(screen.getByRole("button", { name: /重新同步模型列表/ }));
+    await screen.findByText(/已获取 3 个可用模型/);
+    expect(screen.getByLabelText("模型")).toHaveValue("gpt-two");
+    expect(calls("soloapi_connect_client")).toHaveLength(0);
+  });
+  it("gives outdated Claude Code an official update entry and blocks configuration", async () => {
+    readiness = {
+      ...ready,
+      canConfigure: false,
+      message: "完整模型菜单需要 Claude Code 2.1.242 或更新版本",
+    };
+    render(<SoloWelcome />);
+    await screen.findByText(
+      "还没有已保存的接入记录。选择软件完成首次配置，之后会显示在这里。",
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: /Claude Code 命令行版/ }),
+    );
+    await screen.findByText(/完整模型菜单需要 Claude Code/);
+    expect(
+      screen.getByRole("link", { name: /前往官方安装页面/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /配置并打开/ })).toBeDisabled();
   });
   it("restores configuration without preparing or revoking a key", async () => {
     await enter();

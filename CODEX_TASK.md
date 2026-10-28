@@ -1,11 +1,15 @@
 # 备用机接手任务
 
-请在这台备用 Windows 电脑上测试本仓的 SoloAPI Connect 客户端。先读 AGENTS.md、GETTING_STARTED.md、TEST_PLAN.md 和 docs/BASELINE.md。
+请在这台备用 Windows 电脑上测试本仓的速算通 / SoloAPI Connect 0.2.1 候选。先读 AGENTS.md、GETTING_STARTED.md、docs/RELEASE-TEST-0.2.1.md 和 docs/test-reports/2026-10-28-model-sync-0.2.1.md。TEST_PLAN.md 和 docs/BASELINE.md 供历史范围对照。
 
 检查 git status、当前分支、远程地址与工具环境，保留已有修改。源码位于仓库根目录，不需要寻找 Sub2API 工程或旧电脑的目录。
 
-先下载并核验私有仓库 v0.1.5-test.20261021 的测试安装包，记录本机基线，然后按 TEST_PLAN.md 逐项实测。可安装所需测试依赖与官方客户端、安装/卸载本助手、创建独立测试数据、复现问题、修复客户端代码并重新构建。修改已有配置前备份；不要连接或改动生产服务器，不操作承载当前会话的进程。真实账号登录由我在软件中完成。
+源码使用 `codex/launch-model-sync-20261028` 分支，安装包使用 `v0.2.1-test.20261028` 预发布附件 `SusuanToken-0.2.1-windows-x64-setup.exe`，SHA256 为 `404b625575eabda877e6681e1703c5db7da45d796bce830fb3549f53bfd90982`。先下载并核验本候选，记录本机基线，再逐项实测；不要下载旧 0.1.5 附件替代。
+
+可安装所需测试依赖与官方客户端、安装/卸载本助手、创建独立测试数据、复现问题、修复客户端代码并重新构建。修改已有配置前备份；不要连接或改动生产服务器，不操作承载当前会话的 Codex 进程。真实账号登录由我在软件中完成。
 
 需要修复时创建 codex/ 前缀分支，修复后执行对应回归与实际复测。完成后将本次客户端源码修改、必要的脱敏报告提交并推送到本私有仓库的工作分支，告知分支名和提交号供主电脑拉取；不要强制推送或自动发布生产版本。没有代码修改时不用创建空提交。
 
-用 REPORT_TEMPLATE.md 记录结果。真实自动定位、Release 退出门禁和三个客户端真实首条回复分别验收；没有验证的项目明确写 NOT_RUN 或 BLOCKED。不得把原电脑的测试结果当作本机结果。
+用 REPORT_TEMPLATE.md 记录结果。分别验收 Codex、Claude Code、Claude Desktop、WorkBuddy、官方 DSH 的真实自动定位、Release 退出门禁、模型菜单、首条回复、文件工具调用和恢复。Claude Code 完整菜单需要 2.1.242 或更新版本；WorkBuddy 导入完整列表后由用户自行选模型；DSH 检查完整列表与新会话默认模型。固定真实调用组与不兼容组合按 RELEASE-TEST-0.2.1.md 处理，不擅自换组掩盖线路或客户端限制。
+
+没有验证的项目明确写 NOT_RUN 或 BLOCKED。原电脑的单元测试、模拟原生接口的无界面浏览器结果和只读进程/目录检查，不能当作备用机真实客户端验收通过。

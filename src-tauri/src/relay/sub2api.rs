@@ -1034,10 +1034,17 @@ pub async fn list_models(
         .map_err(|e| AppError::Config(format!("获取模型列表失败: {}", describe_send_error(&e))))?;
 
     let status = resp.status();
-    if status == reqwest::StatusCode::NOT_FOUND
-        || status == reqwest::StatusCode::FORBIDDEN
-        || status == reqwest::StatusCode::UNAUTHORIZED
-    {
+    if status == reqwest::StatusCode::UNAUTHORIZED {
+        return Err(AppError::Config(
+            "分组密钥已失效（HTTP 401），请重新登录并同步该分组；现有配置未修改".into(),
+        ));
+    }
+    if status == reqwest::StatusCode::FORBIDDEN {
+        return Err(AppError::Config(
+            "当前账号或分组密钥无权读取模型列表（HTTP 403），请刷新分组或联系支持".into(),
+        ));
+    }
+    if status == reqwest::StatusCode::NOT_FOUND {
         return Ok(None);
     }
     if !status.is_success() {

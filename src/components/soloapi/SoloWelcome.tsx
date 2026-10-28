@@ -232,6 +232,7 @@ export function SoloWelcome() {
                         enabled: "配置已启用",
                         modelsAdded: "模型已添加",
                         changed: "配置已改变",
+                        needsModelSync: "模型列表待同步",
                         unknown: "暂时无法确认",
                       } as Record<string, string>
                     )[c.status] ?? "暂时无法确认"}
@@ -241,9 +242,11 @@ export function SoloWelcome() {
                 <p className="solo-hint">
                   {c.account}
                   {c.account && " · "}
-                  {c.app === "workbuddy"
-                    ? `${c.modelCount} 个模型，进入软件自行选择`
-                    : c.model}
+                  {!["enabled", "modelsAdded"].includes(c.status)
+                    ? `记录模型 ${c.model} · 请重新核验模型列表`
+                    : c.app === "workbuddy"
+                      ? `${c.modelCount} 个模型，进入软件自行选择`
+                      : `已核对 ${c.modelCount} 个模型 · 默认 ${c.model}`}
                 </p>
                 <p>{c.message}</p>
                 <p className="solo-hint">
@@ -262,7 +265,7 @@ export function SoloWelcome() {
                     disabled={busy}
                     onClick={() => setApp(c.app)}
                   >
-                    更换配置 / 恢复
+                    同步模型 / 更换配置 / 恢复
                   </Button>
                 </div>
               </section>
@@ -379,6 +382,7 @@ function ConnectionWizard({
   }, [app]);
   const selectGroup = (value: string) =>
     void run("正在读取所选分组模型", async () => {
+      const previousModel = value === selected ? model : "";
       setSelected(value);
       setPrepared(null);
       setModel("");
@@ -398,7 +402,11 @@ function ConnectionWizard({
         choices = result.models;
       }
       setModel(
-        choices.includes(result.model) ? result.model : (choices[0] ?? ""),
+        choices.includes(previousModel)
+          ? previousModel
+          : choices.includes(result.model)
+            ? result.model
+            : (choices[0] ?? ""),
       );
       setAccounts((rows) =>
         rows.map((a) =>
@@ -420,12 +428,24 @@ function ConnectionWizard({
       if (!check.canConfigure) throw check.message;
       if (!token || !prepared || !model || !selectedGroup)
         throw "请完成位置识别并选择分组和模型";
-      let result: { status: string; connectionId: string };
+      // Revalidate authorization and inventory immediately before the write;
+      // reuse the same group's key, including after a previous list failure.
+      const latest = await invoke<Prepared>("soloapi_prepare_group", {
+        app,
+        relayId: selectedGroup.accountId,
+        groupId: selectedGroup.id,
+      });
+      setPrepared(latest);
+      if (!latest.models.includes(model)) {
+        setModel(latest.model || latest.models[0] || "");
+        throw "模型目录已更新，所选模型已不可用，请核对新模型后重试；现有配置未修改";
+      }
+      let result: { status: string; connectionId: string; modelCount?: number };
       try {
         result = await invoke("soloapi_connect_client", {
           app,
-          providerId: prepared.providerId,
-          sourceApp: prepared.sourceApp,
+          providerId: latest.providerId,
+          sourceApp: latest.sourceApp,
           model,
           locationToken: token,
         });
@@ -439,7 +459,7 @@ function ConnectionWizard({
       let message =
         app === "workbuddy"
           ? "完整模型列表已添加。进入 WorkBuddy 选择需要的模型即可。"
-          : "配置已启用，新建对话即可使用。";
+          : `已写入并核对 ${result.modelCount ?? latest.models.length} 个模型。请打开软件新建对话验证接入。`;
       try {
         await invoke("soloapi_open_connection", { id: result.connectionId });
       } catch (e) {
@@ -480,11 +500,15 @@ function ConnectionWizard({
             <p className={cn("solo-state", ready?.canConfigure && "ok")}>
               {ready?.message ?? "正在检查软件安装与后台进程…"}
             </p>
-            {ready && !ready.installed && (
-              <a className="solo-link-button" href={ready.downloadUrl}>
-                前往官方安装页面 <ExternalLink size={14} />
-              </a>
-            )}
+            {ready &&
+              (!ready.installed ||
+                (app === "claude" &&
+                  !ready.canConfigure &&
+                  ready.message.includes("完整模型菜单"))) && (
+                <a className="solo-link-button" href={ready.downloadUrl}>
+                  前往官方安装页面 <ExternalLink size={14} />
+                </a>
+              )}
             {app === "claude-desktop" && (
               <p className="solo-hint">
                 使用支持第三方网关的 Claude Desktop。当前直连方式展示其接受的
@@ -638,6 +662,27 @@ function ConnectionWizard({
                     ))}
                   </ul>
                 </details>
+              </div>
+            )}
+            {app !== "workbuddy" && prepared && (
+              <div className="solo-model-list" role="status">
+                <p>
+                  已获取 {prepared.models.length}{" "}
+                  个可用模型，配置时会同步到客户端模型列表。
+                </p>
+                <Button
+                  variant="outline"
+                  disabled={!!busy || !selected}
+                  onClick={() => selectGroup(selected)}
+                >
+                  <RefreshCw size={14} /> 重新同步模型列表
+                </Button>
+                {app === "claude" && (
+                  <p className="solo-hint">
+                    完整模型菜单需要 Claude Code 2.1.242
+                    或更新版本；旧版请先通过官方安装入口更新。已存在的会话需要重新打开。
+                  </p>
+                )}
               </div>
             )}
             {!prepared && (

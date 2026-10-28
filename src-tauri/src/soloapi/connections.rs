@@ -27,6 +27,8 @@ struct Record {
     expected: String,
     launch: Option<Launch>,
     configured_at: i64,
+    #[serde(default)]
+    catalog_revision: u8,
 }
 
 #[derive(Serialize)]
@@ -101,6 +103,7 @@ fn records(state: &AppState) -> Result<Vec<Record>, String> {
             expected: String::new(),
             launch: None,
             configured_at: 0,
+            catalog_revision: 0,
         };
         let matched = legacy_matches(&app, &provider, &r.files).unwrap_or(false);
         if matched {
@@ -207,10 +210,11 @@ fn projection(app: &str, files: &[Option<Vec<u8>>], models: &[String]) -> Result
     let bytes = |i: usize| files.get(i).and_then(|v| v.as_deref());
     match app {
         "codex" => {
-            let config: toml::Value = std::str::from_utf8(bytes(0).ok_or("配置文件不存在")?)
-                .map_err(|_| "配置编码无法读取")?
-                .parse()
-                .map_err(|_| "配置格式无法读取")?;
+            let config: toml::Value = toml::from_str(
+                std::str::from_utf8(bytes(0).ok_or("配置文件不存在")?)
+                    .map_err(|_| "配置编码无法读取")?,
+            )
+            .map_err(|_| "配置格式无法读取")?;
             let name = config
                 .get("model_provider")
                 .and_then(toml::Value::as_str)
@@ -220,7 +224,8 @@ fn projection(app: &str, files: &[Option<Vec<u8>>], models: &[String]) -> Result
                 .and_then(|p| p.get(name))
                 .ok_or("供应商配置不存在")?;
             Ok(
-                json!({"model":config.get("model"),"provider":name,"connection":p,"auth":parse_json(bytes(1))?}),
+                json!({"model":config.get("model"),"provider":name,"connection":p,"auth":parse_json(bytes(1))?,
+                    "catalogPointer":config.get("model_catalog_json"),"catalog":parse_json(bytes(2))?}),
             )
         }
         "claude" => {
@@ -229,11 +234,15 @@ fn projection(app: &str, files: &[Option<Vec<u8>>], models: &[String]) -> Result
             let relevant: serde_json::Map<String, Value> = env
                 .iter()
                 .filter(|(k, _)| {
-                    k.starts_with("ANTHROPIC_") || k.as_str() == "CLAUDE_CODE_SUBAGENT_MODEL"
+                    k.starts_with("ANTHROPIC_")
+                        || k.as_str() == "CLAUDE_CODE_SUBAGENT_MODEL"
+                        || k.as_str() == "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY"
                 })
                 .map(|(k, v)| (k.clone(), v.clone()))
                 .collect();
-            Ok(json!({"env": relevant, "model":config["model"]}))
+            Ok(
+                json!({"env": relevant, "model":config["model"],"modelPicker":config["modelPicker"],"availableModels":config["availableModels"]}),
+            )
         }
         "claude-desktop" => {
             let normal = parse_json(bytes(0))?;
@@ -280,7 +289,8 @@ fn projection(app: &str, files: &[Option<Vec<u8>>], models: &[String]) -> Result
                 .map(|e| {
                     if e["id"].as_str() == Some("llm-pi-ai") {
                         json!({"id":"llm-pi-ai", "disabled":e["disabled"],"remove":e["remove"],
-                            "provider":e["config"]["providers"][super::desktop_formats::DSH_PROVIDER]})
+                            "provider":e["config"]["providers"][super::desktop_formats::DSH_PROVIDER],
+                            "otherProtocol":e["config"]["providers"][super::desktop_formats::DSH_AUX_PROVIDER]})
                     } else { serde_json::to_value(e).unwrap_or(Value::Null) }
                 }).collect();
             Ok(json!({"entries":relevant,"key":keys["refs"][super::desktop_formats::DSH_KEY]}))
@@ -295,6 +305,9 @@ fn fingerprint(record: &Record) -> Result<String, String> {
         .iter()
         .map(|p| read(p))
         .collect::<Result<Vec<_>, _>>()?;
+    if record.configured_at > 0 {
+        super::model_sync::verify(&record.app, &data, &record.models, &record.model)?;
+    }
     let projection = projection(&record.app, &data, &record.models)?;
     Ok(hex::encode(Sha256::digest(
         serde_json::to_vec(&projection).map_err(|_| "配置状态无法读取")?,
@@ -326,18 +339,12 @@ pub(super) fn record(
         account,
         group: provider.name.clone(),
         model: model.into(),
-        models: if app == "workbuddy" {
-            super::catalog::target_models(
-                app,
-                &provider.available_models.clone().unwrap_or_default(),
-            )
-        } else {
-            vec![model.into()]
-        },
+        models: super::model_sync::inventory(app, provider)?,
         files,
         expected: String::new(),
         launch,
         configured_at: chrono::Utc::now().timestamp(),
+        catalog_revision: 1,
     };
     if super::desktop::Kind::parse(app).is_none() {
         let kind = super::paths::kind(app)?;
@@ -380,6 +387,9 @@ fn inspect(record: &Record) -> (String, String) {
             Err(e) => return ("unknown".into(), e),
             _ => {}
         }
+    }
+    if record.catalog_revision == 0 {
+        return ("needsModelSync".into(), "检测到旧版接入记录。原配置已保留，请同步一次完整模型列表后再核验；不会自动重写文件或创建密钥。".into());
     }
     match fingerprint(record) {
         Ok(hash) if hash == record.expected => {

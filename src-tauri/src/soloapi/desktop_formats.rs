@@ -3,6 +3,7 @@ use serde_json::{json, Value};
 use serde_yaml::{Mapping, Value as Yaml};
 
 pub(super) const DSH_PROVIDER: &str = "soloapi-connect";
+pub(super) const DSH_AUX_PROVIDER: &str = "soloapi-connect-other-protocol";
 pub(super) const DSH_KEY: &str = "SOLOAPI_CONNECT_DSH_KEY";
 
 /// DSH shares the credential store with its web profile. Restore our reference
@@ -271,6 +272,7 @@ fn child<'a>(map: &'a mut Mapping, name: &str) -> Result<&'a mut Mapping, String
     )
 }
 
+#[cfg(test)]
 pub(super) fn dsh(
     patch_bytes: Option<&[u8]>,
     credential_bytes: Option<&[u8]>,
@@ -278,6 +280,39 @@ pub(super) fn dsh(
     key: &str,
     source_app: &str,
 ) -> Result<(Vec<u8>, Vec<u8>), String> {
+    dsh_models(
+        patch_bytes,
+        credential_bytes,
+        &[model.into()],
+        model,
+        key,
+        source_app,
+    )
+}
+
+pub(super) fn dsh_models(
+    patch_bytes: Option<&[u8]>,
+    credential_bytes: Option<&[u8]>,
+    models: &[String],
+    model: &str,
+    key: &str,
+    source_app: &str,
+) -> Result<(Vec<u8>, Vec<u8>), String> {
+    if models.is_empty()
+        || !models.iter().any(|m| m == model)
+        || models.iter().any(|m| !text_model(m))
+    {
+        return Err("DSH 模型目录无效或未包含所选模型，原配置未修改".into());
+    }
+    // Gemini uses a distinct gateway protocol. Split a mixed inventory into
+    // two providers, with the selected model's protocol retaining the legacy
+    // provider ID. Both providers share the same authorized group credential.
+    let gemini = source_app == "gemini" || model.starts_with("gemini-");
+    let compatible: Vec<_> = models
+        .iter()
+        .filter(|m| (source_app == "gemini" || m.starts_with("gemini-")) == gemini)
+        .map(|m| json!({"id":m}))
+        .collect();
     let mut patch = parse_yaml(patch_bytes, Yaml::Sequence(vec![]))?;
     if patch.is_null() {
         patch = Yaml::Sequence(vec![]);
@@ -310,6 +345,16 @@ pub(super) fn dsh(
         return Err("DSH 的模型插件被停用或使用特殊覆盖，助手不会改变该策略".into());
     }
     let providers = child(child(entry, "config")?, "providers")?;
+    if let Some(existing) = providers.get(DSH_AUX_PROVIDER) {
+        if existing
+            .get("baseURL")
+            .and_then(Yaml::as_str)
+            .is_none_or(|url| super::validate_origin(url).is_err())
+            || existing.get("apiKeyEnv").and_then(Yaml::as_str) != Some(DSH_KEY)
+        {
+            return Err("DSH 已有同名模型供应商不属于助手，原配置未修改".into());
+        }
+    }
     if let Some(existing) = providers.get(DSH_PROVIDER) {
         if existing
             .get("baseURL")
@@ -320,6 +365,7 @@ pub(super) fn dsh(
             return Err("DSH 已有同名供应商不是助手管理的 SoloAPI 配置，未覆盖".into());
         }
     }
+    let original_source = source_app;
     let source_app = if model.starts_with("gemini-") {
         "gemini"
     } else {
@@ -337,13 +383,46 @@ pub(super) fn dsh(
         .unwrap_or_else(|| Yaml::Mapping(Mapping::new()));
     let managed_map = object(&mut managed)?;
     let generated = serde_yaml::to_value(
-        json!({"api":api,"baseURL":base,"apiKeyEnv":DSH_KEY,"models":[{"id":model}]}),
+        json!({"api":api,"baseURL":base,"apiKeyEnv":DSH_KEY,"models":compatible}),
     )
     .map_err(|_| "DSH 模型配置生成失败")?;
     for (key, value) in generated.as_mapping().expect("generated mapping") {
         managed_map.insert(key.clone(), value.clone());
     }
     providers.insert(Yaml::String(DSH_PROVIDER.into()), managed);
+    let other: Vec<_> = models
+        .iter()
+        .filter(|m| (original_source == "gemini" || m.starts_with("gemini-")) != gemini)
+        .map(|m| json!({"id":m}))
+        .collect();
+    if other.is_empty() {
+        providers.remove(DSH_AUX_PROVIDER);
+    } else {
+        let other_api = if !gemini {
+            "openai-completions"
+        } else if original_source == "claude" {
+            "anthropic-messages"
+        } else {
+            "openai-responses"
+        };
+        let other_base = if other_api == "anthropic-messages" {
+            "https://api.soloapi.cc"
+        } else {
+            "https://api.soloapi.cc/v1"
+        };
+        let generated = serde_yaml::to_value(json!({
+            "api":other_api,"baseURL":other_base,"apiKeyEnv":DSH_KEY,"models":other
+        }))
+        .map_err(|_| "DSH 模型配置生成失败")?;
+        let mut auxiliary = providers
+            .get(DSH_AUX_PROVIDER)
+            .cloned()
+            .unwrap_or_else(|| Yaml::Mapping(Mapping::new()));
+        for (key, value) in generated.as_mapping().expect("generated mapping") {
+            object(&mut auxiliary)?.insert(key.clone(), value.clone());
+        }
+        providers.insert(Yaml::String(DSH_AUX_PROVIDER.into()), auxiliary);
+    }
     // The official desktop model picker persists this same live default.
     // Only new sessions follow it; existing conversations retain their model.
     let defaults: Vec<_> = entries

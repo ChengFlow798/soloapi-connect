@@ -4,7 +4,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "SoloAPI Connect",
+        "title": "速算通",
         "titleBarStyle": "Visible",
         "visible": false,
         "width": 1200,

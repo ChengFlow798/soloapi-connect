@@ -18,5 +18,11 @@ foreach ($line in $lines) {
     $count++
   }
 }
-if ($count -ne 8) { throw "Expected eight syntax checks, got $count" }
-"PASS: 6 client launch/detection scripts and 2 nested Claude Code commands parse; no scripts executed."
+$versionSource = Get-Content -LiteralPath (Join-Path $Source 'src-tauri/src/soloapi/model_sync.rs') -Raw
+$versionScript = [regex]::Match($versionSource, 'let script = r#"(.*)"#;').Groups[1].Value
+if (!$versionScript) { throw 'Claude Code version inspection script missing' }
+$null = [Management.Automation.Language.Parser]::ParseInput($versionScript, [ref]$tokens, [ref]$parseErrors)
+if ($parseErrors.Count) { throw ($parseErrors | Out-String) }
+$count++
+if ($count -ne 9) { throw "Expected nine syntax checks, got $count" }
+"PASS: 6 launch/detection scripts, 2 nested commands and 1 version inspection parse; no scripts executed."

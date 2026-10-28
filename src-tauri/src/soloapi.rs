@@ -12,6 +12,7 @@ mod connections;
 mod desktop;
 mod desktop_formats;
 mod launch;
+mod model_sync;
 mod paths;
 mod wallet;
 pub(crate) use backup::before_write as backup_before_write;
@@ -34,14 +35,21 @@ pub(crate) fn selected_desktop_provider(
         crate::relay::model_catalog::select_model(&AppType::ClaudeDesktop, provider, model)?;
     let meta = selected.meta.get_or_insert_with(Default::default);
     meta.claude_desktop_model_routes.clear();
-    meta.claude_desktop_model_routes.insert(
-        model.into(),
-        crate::provider::ClaudeDesktopModelRoute {
-            model: model.into(),
-            label_override: None,
-            supports_1m: None,
-        },
-    );
+    let models = if provider.available_models.is_some() {
+        model_sync::inventory("claude-desktop", provider).map_err(AppError::Config)?
+    } else {
+        vec![model.to_owned()]
+    }; // Retain upstream custom-provider semantics.
+    for model in models {
+        meta.claude_desktop_model_routes.insert(
+            model.clone(),
+            crate::provider::ClaudeDesktopModelRoute {
+                model,
+                label_override: None,
+                supports_1m: None,
+            },
+        );
+    }
     crate::claude_desktop_config::validate_direct_provider(&selected)?;
     Ok(selected)
 }
@@ -182,11 +190,26 @@ pub async fn soloapi_connect_client(
         return Err("未检测到目标客户端，请先安装后重新检测".into());
     }
     paths::require(&kind, Some(&location_token))?;
-    let selected_provider = state
+    if matches!(kind, AppType::Claude) {
+        model_sync::require_code_picker_version()?;
+    }
+    let mut selected_provider = state
         .db
         .get_provider_by_id(&provider_id, &app)
         .map_err(|e| e.to_string())?
         .ok_or("所选分组已不存在，请刷新分组")?;
+    if !crate::relay::is_managed(&provider_id)
+        || !selected_provider
+            .website_url
+            .as_deref()
+            .is_some_and(catalog::official_site)
+    {
+        return Err("只能导入当前站点已授权的分组，请重新选择".into());
+    }
+    model_sync::prepare(&kind, &mut selected_provider)?;
+    if matches!(kind, AppType::Claude) {
+        model_sync::check_code_restrictions(&selected_provider)?;
+    }
     if matches!(
         kind,
         AppType::Codex | AppType::Claude | AppType::ClaudeDesktop
@@ -197,6 +220,10 @@ pub async fn soloapi_connect_client(
         }
     }
     ensure_legacy_proxy_inactive(&state, &kind).await?;
+    state
+        .db
+        .save_provider(&app, &selected_provider)
+        .map_err(|e| e.to_string())?;
     backup::before_write(state.db.secret_session(), &kind).map_err(|e| e.to_string())?;
     prepare_direct(&state, &kind).await?;
     let result = if model.as_ref().is_some_and(|m| !m.is_empty()) {
@@ -244,6 +271,7 @@ pub async fn soloapi_connect_client(
         )
         .map_err(|e| format!("配置已写入，但首页记录未保存：{e}"))?;
         result["connectionId"] = json!(connection_id);
+        result["modelCount"] = json!(model_sync::inventory(&app, &provider)?.len());
     }
     Ok(result)
 }
@@ -611,7 +639,8 @@ pub async fn soloapi_preflight(app: String) -> Result<Readiness, String> {
         let (label, download_url) = client(&app)?;
         let running = running(&app)?;
         let installed = if app=="codex" {running || installed(&app)?} else {installed(&app)?};
-        let message = if !installed {
+        let version_error = if app=="claude" && installed { model_sync::require_code_picker_version().err() } else { None };
+        let message = if let Some(error) = version_error.as_ref() { error.clone() } else if !installed {
             format!("尚未检测到 {label}。请先安装，再点击重新检测。")
         } else if running && app != "codex" {
             "检测到 Claude 相关后台进程。助手会先自动定位；定位完成后，请保存工作并完全退出 Claude 桌面版和所有 Claude Code 会话，助手会自动继续。".to_owned()
@@ -623,7 +652,7 @@ pub async fn soloapi_preflight(app: String) -> Result<Readiness, String> {
         Ok(Readiness {
             installed,
             running,
-            can_configure: installed && !running,
+            can_configure: installed && !running && version_error.is_none(),
             message,
             download_url,
         })
@@ -929,6 +958,33 @@ mod tests {
         let paths = crate::claude_desktop_config::soloapi_backup_paths().unwrap();
         let profile: Value = serde_json::from_slice(&std::fs::read(&paths[2]).unwrap()).unwrap();
         assert_eq!(profile["inferenceModels"], json!(["claude-opus-4-8"]));
+        let mut managed = state
+            .db
+            .get_provider_by_id("desktop-test", "claude-desktop")
+            .unwrap()
+            .unwrap();
+        managed.available_models = Some(vec!["claude-sonnet-4-6".into(), "claude-opus-4-8".into()]);
+        state.db.save_provider("claude-desktop", &managed).unwrap();
+        state
+            .db
+            .set_available_models(
+                "claude-desktop",
+                &managed.id,
+                managed.available_models.as_ref().unwrap(),
+            )
+            .unwrap();
+        crate::services::application_selection::select_with_commit(
+            &state,
+            &AppType::ClaudeDesktop,
+            &selection,
+            || Ok(()),
+        )
+        .unwrap();
+        let profile: Value = serde_json::from_slice(&std::fs::read(&paths[2]).unwrap()).unwrap();
+        assert_eq!(
+            profile["inferenceModels"],
+            json!(["claude-opus-4-8", "claude-sonnet-4-6"])
+        );
         let before = std::fs::read(&paths[2]).unwrap();
         let selection = crate::services::application_selection::TierSelection {
             model: Some("claude-sonnet-4-6".into()),

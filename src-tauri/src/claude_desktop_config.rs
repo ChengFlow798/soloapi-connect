@@ -559,9 +559,15 @@ fn direct_inference_model_specs(provider: &Provider) -> Result<Vec<InferenceMode
 
     // Sort supports_1m=true first within each name so the subsequent dedup_by
     // (which keeps the first occurrence) preserves the 1M-capable variant.
+    let selected = crate::relay::provider_config::selected_model(
+        &crate::app_config::AppType::ClaudeDesktop,
+        &provider.settings_config,
+    )
+    .map(|model| model.trim_end_matches("[1m]").to_owned());
     result.sort_by(|a, b| {
-        a.name
-            .cmp(&b.name)
+        (Some(a.name.as_str()) != selected.as_deref())
+            .cmp(&(Some(b.name.as_str()) != selected.as_deref()))
+            .then_with(|| a.name.cmp(&b.name))
             .then_with(|| b.supports_1m.cmp(&a.supports_1m))
     });
     result.dedup_by(|a, b| a.name == b.name);

@@ -392,9 +392,10 @@ pub(super) fn connect(
             &provider.name,
         )?],
         Kind::Dsh => {
-            let (patch, credentials) = formats::dsh(
+            let (patch, credentials) = formats::dsh_models(
                 before[0].as_deref(),
                 before[1].as_deref(),
+                &super::model_sync::inventory("dsh", &provider)?,
                 model,
                 &key,
                 source_app,
@@ -423,7 +424,7 @@ pub(super) fn connect(
     )
     .map_err(|e| format!("配置已写入，但首页记录未保存：{e}"))?;
     Ok(
-        json!({"status":"switched","connectionId":connection_id,"writtenFiles":l.files.iter().map(|p|paths::display(p)).collect::<Vec<_>>()}),
+        json!({"status":"switched","connectionId":connection_id,"modelCount":super::model_sync::inventory(kind.id(), &provider)?.len(),"writtenFiles":l.files.iter().map(|p|paths::display(p)).collect::<Vec<_>>()}),
     )
 }
 pub(super) fn restore(state: &AppState, kind: Kind, token: &str) -> Result<String, String> {
@@ -511,7 +512,12 @@ pub(super) fn read_connection(
                     .as_str()
                     .ok_or("缺少 DSH 分组密钥")?
                     .into(),
-                p["models"][0]["id"].as_str().ok_or("缺少 DSH 模型")?.into(),
+                entries
+                    .iter()
+                    .find(|e| e["id"].as_str() == Some("agent-default-model"))
+                    .and_then(|e| e["config"]["model"].as_str())
+                    .ok_or("缺少 DSH 默认模型")?
+                    .into(),
                 wire,
             ))
         }

@@ -1,6 +1,12 @@
-# 速算通 0.2.0（Windows 测试版）
+# 速算通 0.2.1（Windows 发布候选）
 
 本仓为速算通（原 SoloAPI Connect）独立私有客户端仓库，用于主电脑开发、备用机测试与代码同步。
+
+备用机当前使用 [`codex/launch-model-sync-20261028` 测试分支](https://github.com/icejyzy0430/soloapi-connect/tree/codex/launch-model-sync-20261028)和 [0.2.1 预发布附件](https://github.com/icejyzy0430/soloapi-connect/releases/tag/v0.2.1-test.20261028)。仓库地址不变；本轮候选未合入 main，也没有替换网站正式下载。
+
+0.2.1 补齐五种客户端的模型目录同步与语义回读：Codex 固定写入当前分组目录，Claude Code 写入完整模型菜单，Claude Desktop 导入其直连模式接受的全部 Claude 模型并把所选模型排在默认位置，DSH 导入完整文本目录并按协议拆分混合列表，WorkBuddy 保持完整导入和自主选择。写入前再次核对当前授权；空目录、重复模型、错误指针或模型被撤销时停止，不把文件保存成功等同于真实回复成功。
+
+旧版记录显示“模型列表待同步”，不会在后台改写文件或申请密钥。首页入口可重新同步模型；模型目录更新后必须完全退出并重开客户端。Claude Code 完整菜单最低版本为 2.1.242，版本过旧或无法核实时提供官方更新入口并保留原配置。本候选的真实客户端验收与正式发布状态以本轮报告为准，不能沿用下方历史版本的通过结论。
 
 0.2.0 已随新站 [susuantoken.com](https://susuantoken.com/connect) 发布：助手更名为速算通，使用新站登录和充值入口，新旧域名同一账号合并展示，保留既有 Key 与模型 API 配置身份。用户登录后已完成真实余额、充值页、热唤起、冷启动和刷新不改 Key 验证；见 [0.2.0 迁移准备验收报告](docs/test-reports/2026-10-23-susuan-0.2.0.md)。
 

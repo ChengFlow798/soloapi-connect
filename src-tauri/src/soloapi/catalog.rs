@@ -382,6 +382,7 @@ fn persist_prepared(
         ..Default::default()
     });
     provider.available_models = Some(models.clone());
+    super::model_sync::prepare(&source, &mut provider)?;
     state
         .db
         .save_provider(source.as_str(), &provider)
