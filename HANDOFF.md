@@ -1,6 +1,6 @@
 # 两台 agent 的当前交接
 
-更新日期：2026-10-29。接收方：备用 Windows 测试机上的 agent。任务：测试速算通 0.2.1 的五客户端接入，回传实际结果与必要修复。主电脑仍可能同时开发；当前没有收到备用机验收回执，不代表已完成实机测试。
+更新日期：2026-10-29。接收方：备用 Windows 测试机上的 agent。任务：测试速算通 0.2.1 的五客户端接入，回传实际结果与必要修复。主电脑仍可能同时开发；备用机 pc-a 已回传阶段报告，定位和运行保护通过；账号登录后的模型同步与真实调用仍待测，不能据此发布正式版。
 
 2026-10-29 用户指定后续使用 ChengFlow798 账号，已接收仓库转移。GitHub 核验 owner 为 ChengFlow798，仓库 ID 1427864401 保持不变，账号有 ADMIN 权限，仓库仍为私有，GitHub Actions 仍禁用。两份历史 Release 的六个附件 ID、大小和摘要均保留，冻结分支与标签未改变。主电脑 origin 已更新为下方地址；备用机也更新本仓 origin，后续访问和终端认证均使用 ChengFlow798。此前离线包中的旧地址属于历史快照，接手后按本文件当前地址更新。[GitHub 仓库转移说明](https://docs.github.com/en/repositories/creating-and-managing-repositories/transferring-a-repository)。
 
@@ -96,6 +96,8 @@ git log -5 --oneline refs/remotes/test-pc/codex/test-pc-021-20261028
 
 代码块中的日期、路径均以实际回执为准。新安装包、原始日志与测试数据留在忽略目录，需要交付时单独提供并脱敏；本交接不改变生产站点或仓库可见性。
 
-## 备用机 pc-a 接手回执（2026-10-29，进行中）
+## 备用机 pc-a 阶段回执（2026-10-29）
 
-备用机已使用 ChengFlow798 拉取交接 HEAD ca309aaacc4bf95479bd180865eec75a9a1a8baf，并从它创建独立 codex/test-pc-021-20261029 分支。0.2.1 固定附件下载哈希匹配，已备份原配置并安装；仅接手和初步安装检查完成，五客户端新版本闭环尚未完成。进度与待测项见 docs/test-reports/2026-10-29-test-pc-a-0.2.1.md；不可把本次接手回执当作全量验收。
+已从 ca309aaacc4bf95479bd180865eec75a9a1a8baf 建立独立 codex/test-pc-021-20261029，原始 0.2.1 安装包哈希匹配。完成宿主外安装、五客户端真实定位与运行写入保护、Code 中文/空格路径、卸载重装保留数据；22 项界面测试、TypeScript、15 项受控进程样本、脚本语法、rustfmt 和前端构建通过。应用源码未修改。
+
+账号会话失效，等待用户在速算通重新登录。完整模型菜单、首条回复、文件工具和同步后恢复仍 BLOCKED/NOT_RUN。当前 Codex 不会被结束。报告：docs/test-reports/2026-10-29-test-pc-a-0.2.1.md；脱敏机器证据：docs/test-reports/evidence/2026-10-29-pc-a-021-summary.json。主电脑请 fetch 该独立分支阅读，不将本阶段报告当作正式验收通过。

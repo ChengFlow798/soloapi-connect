@@ -1,0 +1,78 @@
+{
+  "machine": "pc-a",
+  "date": "2026-10-29",
+  "repository": "ChengFlow798/soloapi-connect",
+  "handoffCommit": "ca309aaacc4bf95479bd180865eec75a9a1a8baf",
+  "candidateSourceCommit": "3ba588fc6e7e402cb19186ead9665e06676ab0ed",
+  "branch": "codex/test-pc-021-20261029",
+  "release": "v0.2.1-test.20261028",
+  "installerSha256": "404b625575eabda877e6681e1703c5db7da45d796bce830fb3549f53bfd90982",
+  "installedExeSha256": "a6cb5493a4aebdef8ea931cfaaf0c19bf4ca61d5c62c5d33358af4b2e79e7836",
+  "installedVersion": "0.2.1",
+  "realRuntime": true,
+  "testHomeOverride": false,
+  "clients": {
+    "codex": {
+      "automaticLocation": true,
+      "runningWriteGuard": true,
+      "filesUnchanged": true
+    },
+    "claude": {
+      "automaticLocation": true,
+      "runningWriteGuard": true,
+      "filesUnchanged": true
+    },
+    "dsh": {
+      "automaticLocation": true,
+      "runningWriteGuard": true,
+      "filesUnchanged": true
+    },
+    "claude-desktop": {
+      "automaticLocation": true,
+      "runningWriteGuard": true,
+      "filesUnchanged": true
+    },
+    "workbuddy": {
+      "automaticLocation": true,
+      "runningWriteGuard": true,
+      "filesUnchanged": true
+    }
+  },
+  "codeUnicode": {
+    "automaticLocation": true,
+    "rememberedAfterExit": true,
+    "globalUnchanged": true
+  },
+  "uninstallReinstall": {
+    "uninstallExitCode": 0,
+    "executableRemoved": true,
+    "clientFilesUnchanged": true,
+    "assistantDataPreserved": true,
+    "reinstallExitCode": 0,
+    "version": "0.2.1"
+  },
+  "checks": {
+    "frontendTests": {
+      "status": "PASS",
+      "tests": 22
+    },
+    "typecheck": "PASS",
+    "launchSyntax": "PASS",
+    "processReaderFixtures": {
+      "status": "PASS",
+      "cases": 15,
+      "synthetic": true
+    },
+    "rustfmt": "PASS using installed pinned toolchain executable",
+    "rendererBuild": "PASS",
+    "clippy": "NOT_RUN on this machine for 0.2.1",
+    "rustUnitTests": "NOT_RUN on this machine for 0.2.1"
+  },
+  "remaining": {
+    "authentication": "BLOCKED: user login session expired",
+    "modelMenus": "NOT_RUN",
+    "paidReplies": "NOT_RUN",
+    "fileTools": "NOT_RUN",
+    "restoreAfterModelSync": "NOT_RUN"
+  }
+}
