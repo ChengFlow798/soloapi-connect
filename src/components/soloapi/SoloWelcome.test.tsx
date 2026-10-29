@@ -77,6 +77,9 @@ beforeEach(() => {
         return connections;
       case "soloapi_catalog":
         return catalog;
+      case "soloapi_logout":
+        catalog = [];
+        return;
       case "soloapi_preflight":
         return readiness;
       case "soloapi_config_locations":
@@ -199,7 +202,7 @@ describe("速算通 saved connections and on-demand provisioning", () => {
   it("login, catalog refresh and choosing a category do not request a key", async () => {
     await enter();
     fireEvent.click(
-      screen.getByRole("button", { name: "登录其他账户 / 重新登录" }),
+      screen.getByRole("button", { name: "更换账号 / 重新登录" }),
     );
     await waitFor(() =>
       expect(mocks.login).toHaveBeenCalledWith("https://susuantoken.com"),
@@ -305,6 +308,16 @@ describe("速算通 saved connections and on-demand provisioning", () => {
     expect(screen.getByRole("button", { name: /配置并打开/ })).toBeDisabled();
     expect(calls("soloapi_connect_client")).toHaveLength(0);
     expect(calls("soloapi_open_connection")).toHaveLength(0);
+  });
+  it("invalidates a prepared group on logout without touching existing client connections", async () => {
+    await enter();
+    await select();
+    fireEvent.click(screen.getByRole("button", { name: "退出登录" }));
+    await screen.findByRole("button", { name: "注册或登录速算通" });
+    expect(screen.getByLabelText("小分组")).toHaveValue("");
+    expect(screen.getByRole("button", { name: /配置并打开/ })).toBeDisabled();
+    expect(calls("soloapi_connect_client")).toHaveLength(0);
+    expect(calls("soloapi_restore")).toHaveLength(0);
   });
   it("rechecks process exit immediately before writing", async () => {
     await enter();

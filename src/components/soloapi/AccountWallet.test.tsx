@@ -38,6 +38,46 @@ beforeEach(() => {
   );
 });
 describe("SoloAPI funding guide", () => {
+  it("replaces the current account after successful login and offers explicit logout", async () => {
+    let active: typeof wallet | null = wallet;
+    mocks.invoke.mockImplementation(async (cmd) => {
+      if (cmd === "soloapi_logout") {
+        active = null;
+        return;
+      }
+      return cmd === "soloapi_account_status" ? (active ? [active] : []) : null;
+    });
+    mocks.login.mockImplementation(async () => {
+      active = { ...wallet, id: 2, label: "新账号" };
+    });
+    render(<AccountWallet />);
+    await screen.findByText("测试账户");
+    fireEvent.click(
+      screen.getByRole("button", { name: "更换账号 / 重新登录" }),
+    );
+    await screen.findByText("新账号");
+    expect(screen.queryByText("测试账户")).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "退出登录" })).toBeEnabled(),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "退出登录" }));
+    await screen.findByRole("button", { name: "注册或登录速算通" });
+    expect(screen.queryByText("新账号")).not.toBeInTheDocument();
+    expect(mocks.purchase).not.toHaveBeenCalled();
+  });
+  it("keeps the previous account when replacement login fails", async () => {
+    mocks.login.mockRejectedValue(new Error("cancelled"));
+    render(<AccountWallet />);
+    await screen.findByText("测试账户");
+    fireEvent.click(
+      screen.getByRole("button", { name: "更换账号 / 重新登录" }),
+    );
+    await screen.findByText("登录未完成，请重试。");
+    expect(screen.getByText("测试账户")).toBeInTheDocument();
+    expect(
+      mocks.invoke.mock.calls.some(([cmd]) => cmd === "soloapi_logout"),
+    ).toBe(false);
+  });
   it("shows an active plan with zero balance and retains account-scoped recharge", async () => {
     render(<AccountWallet />);
     await screen.findByText(/有有效套餐/);

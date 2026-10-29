@@ -244,6 +244,9 @@ pub struct Group {
     /// 标记。保守方向：漏说一个能力无害，错说一个不存在的能力会让用户白试。
     #[serde(default)]
     pub allow_image_generation: bool,
+    /// OpenAI/composite groups must explicitly allow the Messages protocol.
+    #[serde(default)]
+    pub allow_messages_dispatch: Option<bool>,
     /// 订阅型分组的窗口限额（美元，`None`/0 = 该窗口没有限额）。
     ///
     /// 服务端 `daily_limit_usd` / `weekly_limit_usd` / `monthly_limit_usd`；
@@ -1759,6 +1762,7 @@ mod tests {
             status: status.into(),
             // 这些测试只关心 platform / status / 倍率那三道过滤，生图开关与它们无关。
             allow_image_generation: false,
+            allow_messages_dispatch: None,
             daily_limit_usd: None,
             weekly_limit_usd: None,
             monthly_limit_usd: None,

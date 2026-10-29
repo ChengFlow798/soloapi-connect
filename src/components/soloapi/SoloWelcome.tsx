@@ -354,10 +354,10 @@ function ConnectionWizard({
     }
   };
   const refresh = async () => {
-    setAccounts(await invoke<Account[]>("soloapi_catalog"));
     setSelected("");
     setPrepared(null);
     setModel("");
+    setAccounts(await invoke<Account[]>("soloapi_catalog"));
     window.dispatchEvent(new Event("soloapi-account-updated"));
   };
   useEffect(() => {
@@ -545,10 +545,23 @@ function ConnectionWizard({
                   })
                 }
               >
-                {accounts.length
-                  ? "登录其他账户 / 重新登录"
-                  : "注册或登录速算通"}
+                {accounts.length ? "更换账号 / 重新登录" : "注册或登录速算通"}
               </Button>
+              {accounts.length > 0 && (
+                <Button
+                  variant="ghost"
+                  disabled={!!busy}
+                  onClick={() =>
+                    void run("正在退出登录", async () => {
+                      await invoke("soloapi_logout");
+                      setAccounts([]);
+                      await refresh();
+                    })
+                  }
+                >
+                  退出登录
+                </Button>
+              )}
               <Button
                 variant="outline"
                 disabled={!!busy}

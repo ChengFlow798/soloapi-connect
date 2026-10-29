@@ -114,6 +114,16 @@ fn source_for(target: &str, platform: &str) -> Result<AppType, AppError> {
     }
 }
 
+fn group_targets(group: &sub2api::Group) -> Vec<String> {
+    let mut result = targets(&group.platform);
+    if matches!(group.platform.as_str(), "openai" | "composite")
+        && group.allow_messages_dispatch != Some(true)
+    {
+        result.retain(|target| target != "claude" && target != "claude-desktop");
+    }
+    result
+}
+
 pub(super) fn target_models(target: &str, models: &[String]) -> Vec<String> {
     model_selection::normalize_model_names(models.to_vec())
         .into_iter()
@@ -163,7 +173,7 @@ pub async fn soloapi_catalog(app_handle: tauri::AppHandle) -> Result<Vec<Catalog
         let state = app_handle.state::<AppState>();
         let vault = state.db.secrets.read().map_err(|e| e.to_string())?;
         let conn = state.db.conn.lock().map_err(|_| "账户状态不可用")?;
-        creds::list(&conn, &vault).map_err(|e| e.to_string())?
+        creds::soloapi_account(&conn, &vault).map_err(|e| e.to_string())?
     };
     let mut rows = Vec::new();
     for account in official_accounts(accounts) {
@@ -201,7 +211,7 @@ pub async fn soloapi_catalog(app_handle: tauri::AppHandle) -> Result<Vec<Catalog
                         if !raw.is_empty() && models.is_empty() {
                             return None;
                         }
-                        let mut available_targets = targets(&g.platform);
+                        let mut available_targets = group_targets(&g);
                         if !models.is_empty() && target_models("claude-desktop", &models).is_empty()
                         {
                             available_targets.retain(|t| t != "claude-desktop");
@@ -241,6 +251,7 @@ pub async fn soloapi_prepare_group(
 ) -> Result<PreparedGroup, String> {
     // Covers simultaneous windows/clicks; server Idempotency-Key also deduplicates retries.
     let _guard = PREPARE_LOCK.lock().await;
+    ensure_current_account(&app_handle.state::<AppState>(), relay_id)?;
     let account = crate::commands::usable_relay(&app_handle, relay_id)
         .await
         .map_err(|e| e.to_string())?;
@@ -249,6 +260,7 @@ pub async fn soloapi_prepare_group(
         .with_browser_fallback(crate::commands::browser_api_fallback(&app_handle));
     let (group, source, key, created, models) =
         prepare_remote(&c, account.account_id, group_id, &app).await?;
+    ensure_current_account(&app_handle.state::<AppState>(), relay_id)?;
     persist_prepared(
         &app_handle.state::<AppState>(),
         &account,
@@ -258,6 +270,32 @@ pub async fn soloapi_prepare_group(
         created,
         models,
     )
+}
+
+fn ensure_current_account(state: &AppState, id: i64) -> Result<(), String> {
+    let vault = state.db.secrets.read().map_err(|e| e.to_string())?;
+    let conn = state.db.conn.lock().map_err(|_| "账户状态不可用")?;
+    if creds::soloapi_account(&conn, &vault)
+        .map_err(|e| e.to_string())?
+        .first()
+        .is_some_and(|a| a.id == id)
+    {
+        Ok(())
+    } else {
+        Err("登录账号已更换或退出，请刷新后重新选择分组".into())
+    }
+}
+
+pub(super) fn ensure_provider_account(state: &AppState, provider: &Provider) -> Result<(), String> {
+    let vault = state.db.secrets.read().map_err(|e| e.to_string())?;
+    let conn = state.db.conn.lock().map_err(|_| "账户状态不可用")?;
+    let current = creds::soloapi_account(&conn, &vault).map_err(|e| e.to_string())?;
+    let owner = provider.meta.as_ref().and_then(|m| m.loongport_account_id);
+    if owner.is_some() && current.first().is_some_and(|a| a.account_id == owner) {
+        Ok(())
+    } else {
+        Err("请登录对应账号并重新选择分组，旧账号的配置不能用于本次导入".into())
+    }
 }
 
 async fn prepare_remote(
@@ -273,6 +311,9 @@ async fn prepare_remote(
         .into_iter()
         .find(|g| g.id == group_id && g.is_usable_ignoring_platform())
         .ok_or("该分组已停用或当前账号没有权限，请刷新后重选")?;
+    if !group_targets(&group).iter().any(|target| target == app) {
+        return Err("该分组未开放此软件需要的协议，请选择支持 Claude 的分组；配置未修改".into());
+    }
     let source = source_for(app, &group.platform).map_err(|e| e.to_string())?;
     let existing: Vec<_> = c
         .list_keys(&crate::relay::provision::key_name_for(
@@ -403,6 +444,26 @@ fn persist_prepared(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn soloapi_messages_gate_uses_server_permission_not_model_names() {
+        let mut group: sub2api::Group =
+            serde_json::from_value(serde_json::json!({"id":33,"platform":"openai"})).unwrap();
+        for permission in [None, Some(false)] {
+            group.allow_messages_dispatch = permission;
+            assert!(!group_targets(&group).contains(&"claude".into()));
+            assert!(!group_targets(&group).contains(&"claude-desktop".into()));
+            assert!(group_targets(&group).contains(&"codex".into()));
+        }
+        group.allow_messages_dispatch = Some(true);
+        assert!(group_targets(&group).contains(&"claude".into()));
+        for platform in ["anthropic", "grok", "deepseek", "kimi", "zhipu", "minimax"] {
+            group.platform = platform.into();
+            group.allow_messages_dispatch = Some(false);
+            assert!(group_targets(&group).contains(&"claude".into()));
+            assert!(group_targets(&group).contains(&"claude-desktop".into()));
+        }
+    }
 
     #[test]
     fn susuan_alias_keeps_accounts_separate_and_preserves_legacy_provider_identity() {
@@ -567,6 +628,18 @@ mod tests {
             .unwrap();
         c.list_groups().await.unwrap();
         assert!(!exists.load(Ordering::SeqCst));
+        for target in ["claude", "claude-desktop"] {
+            assert!(prepare_remote(&c, Some(7), 21, target)
+                .await
+                .unwrap_err()
+                .contains("未开放"));
+            assert!(!exists.load(Ordering::SeqCst));
+        }
+        assert!(seen
+            .lock()
+            .unwrap()
+            .iter()
+            .all(|s| s.starts_with("GET /api/v1/groups/available ")));
         assert!(prepare_remote(&c, Some(7), 21, "codex").await.is_err()); // Model GET fails after key creation.
         let (_, _, _, created, models) =
             prepare_remote(&c, Some(7), 21, "workbuddy").await.unwrap();

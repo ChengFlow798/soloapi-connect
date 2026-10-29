@@ -65,7 +65,7 @@ pub async fn soloapi_account_status(
         let s = app_handle.state::<AppState>();
         let vault = s.db.secrets.read().map_err(|e| e.to_string())?;
         let conn = s.db.conn.lock().map_err(|_| "账户状态不可用")?;
-        creds::list(&conn, &vault).map_err(|e| e.to_string())?
+        creds::soloapi_account(&conn, &vault).map_err(|e| e.to_string())?
     };
     let mut rows = Vec::new();
     for a in super::catalog::official_accounts(accounts) {
@@ -93,6 +93,12 @@ pub async fn soloapi_account_status(
         }));
     }
     Ok(rows)
+}
+
+#[tauri::command]
+pub fn soloapi_logout(state: tauri::State<'_, AppState>) -> Result<(), String> {
+    let conn = state.db.conn.lock().map_err(|_| "账户状态不可用")?;
+    creds::logout_soloapi(&conn).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]

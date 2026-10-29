@@ -363,6 +363,7 @@ pub(super) fn connect(
     {
         return Err("只允许使用已登录的 SoloAPI 分组".into());
     }
+    super::catalog::ensure_provider_account(state, &provider)?;
     let configured_base = crate::proxy::providers::get_adapter(&source)
         .ok_or("分组协议不受支持")?
         .extract_base_url(&provider)

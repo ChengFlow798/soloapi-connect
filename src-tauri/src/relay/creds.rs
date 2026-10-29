@@ -594,6 +594,7 @@ pub fn save_authenticated_relay(
         params![site.site_name,site.api_base_url,site.backend_kind.as_str(),account.label,account.login_identifier,auth_token,refresh_token,token_expires_at,session.user_agent,cf_clearance,now,id],
     )?;
 
+    retain_soloapi_session(&transaction, id)?;
     transaction
         .commit()
         .map_err(|e| AppError::Database(format!("提交认证中转站事务失败: {e}")))?;
@@ -718,6 +719,7 @@ pub fn save_credentials(
             .map_err(|e| AppError::Database(format!("清理重复站点失败: {e}")))?;
     }
 
+    retain_soloapi_session(&transaction, target)?;
     transaction
         .commit()
         .map_err(|e| AppError::Database(format!("提交凭据合并事务失败: {e}")))?;
@@ -942,6 +944,52 @@ pub fn remove(conn: &Connection, id: i64) -> Result<(), AppError> {
     Ok(())
 }
 
+/// SoloAPI's two trusted origins share one login. This only removes local
+/// session rows, never providers, backups, client files or remote API keys.
+fn retain_soloapi_session(conn: &Connection, keep: i64) -> Result<(), AppError> {
+    conn.execute(
+        "DELETE FROM loongport_relay WHERE site_origin IN ('https://api.soloapi.cc','https://susuantoken.com') AND id != ?1
+         AND EXISTS (SELECT 1 FROM loongport_relay WHERE id = ?1 AND account_id IS NOT NULL AND site_origin IN ('https://api.soloapi.cc','https://susuantoken.com'))",
+        [keep],
+    )?;
+    Ok(())
+}
+
+/// Upgrade legacy multi-account installs once, keeping the newest usable
+/// session (or newest expired identity for re-login). No fallback after logout.
+pub fn soloapi_account(
+    conn: &Connection,
+    vault: &VaultContext,
+) -> Result<Vec<RelayAccount>, AppError> {
+    let now = now_unix();
+    let mut candidates = Vec::new();
+    for row in list(conn, vault)?.into_iter().filter(|a| {
+        matches!(
+            a.site_origin.as_str(),
+            "https://api.soloapi.cc" | "https://susuantoken.com"
+        ) && a.account_id.is_some()
+    }) {
+        let updated: i64 = conn.query_row(
+            "SELECT updated_at FROM loongport_relay WHERE id=?1",
+            [row.id],
+            |r| r.get(0),
+        )?;
+        candidates.push((row.can_refresh(now), updated, row.id, row));
+    }
+    candidates.sort_by_key(|(usable, updated, id, _)| (*usable, *updated, *id));
+    if let Some((_, _, id, row)) = candidates.pop() {
+        retain_soloapi_session(conn, id)?;
+        Ok(vec![row])
+    } else {
+        Ok(vec![])
+    }
+}
+
+pub fn logout_soloapi(conn: &Connection) -> Result<(), AppError> {
+    conn.execute("DELETE FROM loongport_relay WHERE site_origin IN ('https://api.soloapi.cc','https://susuantoken.com')", [])?;
+    Ok(())
+}
+
 fn now_unix() -> i64 {
     chrono::Utc::now().timestamp()
 }
@@ -1143,6 +1191,88 @@ mod tests {
         assert_eq!(row.account_id, Some(7));
         assert_eq!(row.auth_token, "access-token");
         assert!(rows.iter().all(|row| row.account_id.is_some()));
+    }
+
+    #[test]
+    fn soloapi_single_login_replaces_session_across_origins_and_logout_has_no_fallback() {
+        let conn = mem();
+        let vault = VaultContext::generate().unwrap();
+        let foreign = save_authenticated_relay(
+            &conn,
+            &vault,
+            authenticated("https://other.example", 9, "foreign"),
+        )
+        .unwrap();
+        let old = save_authenticated_relay(
+            &conn,
+            &vault,
+            authenticated("https://api.soloapi.cc", 1, "old"),
+        )
+        .unwrap();
+        let new = save_authenticated_relay(
+            &conn,
+            &vault,
+            authenticated("https://susuantoken.com", 2, "new"),
+        )
+        .unwrap();
+        assert!(get(&conn, &vault, old).unwrap().is_none());
+        assert_eq!(soloapi_account(&conn, &vault).unwrap()[0].id, new);
+        logout_soloapi(&conn).unwrap();
+        assert!(soloapi_account(&conn, &vault).unwrap().is_empty());
+        assert_eq!(
+            get(&conn, &vault, foreign).unwrap().unwrap().auth_token,
+            "foreign"
+        );
+    }
+
+    #[test]
+    fn soloapi_failed_replacement_preserves_previous_login() {
+        let conn = mem();
+        let vault = VaultContext::generate().unwrap();
+        let old = save_authenticated_relay(
+            &conn,
+            &vault,
+            authenticated("https://api.soloapi.cc", 1, "old"),
+        )
+        .unwrap();
+        conn.execute_batch("CREATE TRIGGER reject_solo_login BEFORE UPDATE OF auth_token ON loongport_relay BEGIN SELECT RAISE(ABORT, 'fixture'); END;").unwrap();
+        assert!(save_authenticated_relay(
+            &conn,
+            &vault,
+            authenticated("https://susuantoken.com", 2, "new")
+        )
+        .is_err());
+        assert_eq!(soloapi_account(&conn, &vault).unwrap()[0].id, old);
+        assert_eq!(list(&conn, &vault).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn soloapi_legacy_accounts_migrate_once_preferring_usable_session() {
+        let conn = mem();
+        let vault = VaultContext::generate().unwrap();
+        let usable = save_authenticated_relay(
+            &conn,
+            &vault,
+            authenticated("https://fixture-a.invalid", 1, "usable"),
+        )
+        .unwrap();
+        let expired = save_authenticated_relay(
+            &conn,
+            &vault,
+            authenticated("https://fixture-b.invalid", 2, "expired"),
+        )
+        .unwrap();
+        // Reproduce a pre-single-account database without using the new login path.
+        conn.execute(
+            "UPDATE loongport_relay SET site_origin='https://susuantoken.com'",
+            [],
+        )
+        .unwrap();
+        clear_session(&conn, expired).unwrap();
+        assert_eq!(soloapi_account(&conn, &vault).unwrap()[0].id, usable);
+        assert_eq!(list(&conn, &vault).unwrap().len(), 1);
+        clear_session(&conn, usable).unwrap();
+        assert_eq!(soloapi_account(&conn, &vault).unwrap()[0].id, usable);
     }
 
     #[test]

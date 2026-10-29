@@ -106,9 +106,23 @@ export function AccountWallet({ showLogin = true }: { showLogin?: boolean }) {
     setError("");
     try {
       await relayApi.importSite("https://susuantoken.com");
+      window.dispatchEvent(new Event("soloapi-account-updated"));
       await refresh();
     } catch {
       setError("登录未完成，请重试。");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const logout = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      await invoke("soloapi_logout");
+      setRows([]);
+      window.dispatchEvent(new Event("soloapi-account-updated"));
+    } catch {
+      setError("退出未完成，请重试。");
     } finally {
       setBusy(false);
     }
@@ -171,12 +185,17 @@ export function AccountWallet({ showLogin = true }: { showLogin?: boolean }) {
       ))}
       {showLogin && (
         <Button variant="ghost" disabled={busy} onClick={() => void login()}>
-          {rows.length ? "登录其他账户 / 重新登录" : "注册或登录速算通"}
+          {rows.length ? "更换账号 / 重新登录" : "注册或登录速算通"}
+        </Button>
+      )}
+      {showLogin && rows.length > 0 && (
+        <Button variant="ghost" disabled={busy} onClick={() => void logout()}>
+          退出登录
         </Button>
       )}
       {rows.length > 0 && (
         <p className="solo-hint">
-          充值后可刷新余额；套餐额度和可用模型以所选分组为准。这里的状态不会更改已配置的软件。
+          助手只登录一个账号，更换成功后替换当前登录。退出仅清除助手登录状态，已接入的软件继续保留原配置。
         </p>
       )}
       {error && (

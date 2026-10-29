@@ -185,6 +185,7 @@ mod tests {
             rate_multiplier: 1.0,
             status: "active".into(),
             allow_image_generation: false,
+            allow_messages_dispatch: None,
             daily_limit_usd: daily,
             weekly_limit_usd: weekly,
             monthly_limit_usd: monthly,

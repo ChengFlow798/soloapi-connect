@@ -47,6 +47,7 @@ export function ConfigLocationPanel({
   const [selection, setSelection] = useState("");
   const [verified, setVerified] = useState(false);
   const [error, setError] = useState("");
+  const [scanError, setScanError] = useState("");
   const [manualDirectories, setManualDirectories] = useState<string[]>([]);
   const [advanced, setAdvanced] = useState(false);
   const automatic = (locations?.automaticScan ?? true) && !advanced;
@@ -82,6 +83,7 @@ export function ConfigLocationPanel({
     setSelection(result.recommended === null ? "" : String(result.recommended));
     setVerified(false);
     setError("");
+    setScanError("");
     onConfirmed("");
   };
   useEffect(() => {
@@ -91,7 +93,7 @@ export function ConfigLocationPanel({
         if (active) accept(result);
       },
       (error) => {
-        if (active) setError(String(error));
+        if (active) setScanError(String(error));
       },
     );
     return () => {
@@ -113,6 +115,7 @@ export function ConfigLocationPanel({
       ])
         .then(([found, readiness]) => {
           if (!active) return;
+          setScanError("");
           callbacks.current.onReadiness?.(readiness);
           setLocations((previous) =>
             JSON.stringify(previous) === JSON.stringify(found)
@@ -135,7 +138,7 @@ export function ConfigLocationPanel({
             callbacks.current.onConfirmed("");
         })
         .catch((error) => {
-          if (active) setError(String(error));
+          if (active) setScanError(String(error));
         })
         .finally(() => {
           pending = false;
@@ -460,9 +463,9 @@ export function ConfigLocationPanel({
           )}
         </>
       )}
-      {error && (
+      {(error || scanError) && (
         <p role="alert" className="solo-notice">
-          {error}
+          {error || scanError}
         </p>
       )}
     </section>

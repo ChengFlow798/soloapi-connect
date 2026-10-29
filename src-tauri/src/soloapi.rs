@@ -206,6 +206,7 @@ pub async fn soloapi_connect_client(
     {
         return Err("只能导入当前站点已授权的分组，请重新选择".into());
     }
+    catalog::ensure_provider_account(&state, &selected_provider)?;
     model_sync::prepare(&kind, &mut selected_provider)?;
     if matches!(kind, AppType::Claude) {
         model_sync::check_code_restrictions(&selected_provider)?;
