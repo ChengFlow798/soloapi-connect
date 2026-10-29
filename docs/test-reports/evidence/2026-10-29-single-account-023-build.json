@@ -1,0 +1,28 @@
+{
+  "version": "0.2.3-rc.1",
+  "repository": "https://github.com/ChengFlow798/soloapi-connect",
+  "branch": "codex/release-single-account-20261029",
+  "sourceCommit": "1666a414a6b6633e9b9163352cc429f25a1d9bf9",
+  "integratedPcCommit": "08cbae6",
+  "installer": "SusuanToken-0.2.3-rc.1-windows-x64-setup.exe",
+  "installerSha256": "3cde570d3ba93144e35494c0bff4ea987fec61eda5a28792beafad0f14c0e4bf",
+  "installerBytes": 8292225,
+  "signature": "NotSigned",
+  "executableSha256": "be794c69cfeb451f753b1567ee77140bb64c8995a7ebb2eb9ac8ecd1a080421c",
+  "productVersion": "0.2.3-rc.1",
+  "profile": "Repository release: opt-level=s, lto=thin, codegen-units=1; no debug bypass",
+  "unchangedBuildInputs": 1081,
+  "verification": {
+    "soloapi": 73,
+    "credentials": 40,
+    "modelApi": 42,
+    "pricing": 6,
+    "tierWindows": 3,
+    "frontend": 26,
+    "typecheck": "PASS",
+    "clippy": "PASS",
+    "launchSyntax": "PASS",
+    "release": "PASS"
+  },
+  "acceptance": "Candidate only. Current-package native login and client E2E require pc-a verification; WorkBuddy 5.9.x remains unsupported."
+}

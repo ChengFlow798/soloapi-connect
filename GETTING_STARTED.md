@@ -6,7 +6,7 @@
 
 本仓源码直接位于根目录，克隆后即可开发，不再需要从 Sub2API 仓库提取补丁。基线是 SoloAPI Connect 0.1.5。原电脑已有验证范围和未测项目见 [docs/BASELINE.md](docs/BASELINE.md)。
 
-**当前测试候选是速算通 0.2.1。** 请使用上面的新地址、`codex/launch-model-sync-20261028` 分支和 [v0.2.1-test.20261028 预发布](https://github.com/ChengFlow798/soloapi-connect/releases/tag/v0.2.1-test.20261028)。`main`、旧版本标签及网站的正式下载不是本轮候选入口。
+**当前测试候选是速算通 0.2.3-rc.1。** 请使用上面的新地址、`codex/release-single-account-20261029` 分支和 [v0.2.3-rc.1 预发布](https://github.com/ChengFlow798/soloapi-connect/releases/tag/v0.2.3-rc.1)。`main`、旧版本标签及网站的正式下载不是本轮候选入口。
 
 两台 agent 每次接手先读 [HANDOFF.md](HANDOFF.md)，按其中固定的源码提交与安装包测试，再把报告和修复提交回测试分支。GitHub 暂时无法访问时，可通过该文档中的 Git bundle 流程离线交接。
 
@@ -24,7 +24,7 @@ gh auth setup-git
 在准备存放项目的目录运行下面命令；目标 SoloAPI-Connect 文件夹应尚不存在：
 
 ```powershell
-git clone --branch codex/launch-model-sync-20261028 https://github.com/ChengFlow798/soloapi-connect.git SoloAPI-Connect
+git clone --branch codex/release-single-account-20261029 https://github.com/ChengFlow798/soloapi-connect.git SoloAPI-Connect
 Set-Location .\SoloAPI-Connect
 git status
 ```
@@ -33,15 +33,15 @@ git status
 
 ## 先测试已有安装包
 
-只运行已有安装包不需要 Node、Rust 或 Visual Studio。下载私有仓库里的 0.2.1 候选：
+只运行已有安装包不需要 Node、Rust 或 Visual Studio。下载私有仓库里的 0.2.3-rc.1 候选：
 
 ```powershell
-gh release download v0.2.1-test.20261028 --repo ChengFlow798/soloapi-connect --pattern "SusuanToken-0.2.1-windows-x64-setup.exe" --pattern SHA256SUMS.txt --dir downloads\0.2.1
-Get-FileHash .\downloads\0.2.1\SusuanToken-0.2.1-windows-x64-setup.exe -Algorithm SHA256
-Get-Content .\downloads\0.2.1\SHA256SUMS.txt
+gh release download v0.2.3-rc.1 --repo ChengFlow798/soloapi-connect --pattern "SusuanToken-0.2.3-rc.1-windows-x64-setup.exe" --pattern SHA256SUMS.txt --dir downloads\0.2.3-rc.1
+Get-FileHash .\downloads\0.2.3-rc.1\SusuanToken-0.2.3-rc.1-windows-x64-setup.exe -Algorithm SHA256
+Get-Content .\downloads\0.2.3-rc.1\SHA256SUMS.txt
 ```
 
-安装包 SHA256 应为 `404b625575eabda877e6681e1703c5db7da45d796bce830fb3549f53bfd90982`。核对后再运行候选安装包。该包尚未签名，缺少 WebView2 时安装过程需要联网。不要关闭系统安全防护来绕过检查。
+安装包 SHA256 应为 `3cde570d3ba93144e35494c0bff4ea987fec61eda5a28792beafad0f14c0e4bf`。核对后再运行候选安装包。该包尚未签名，缺少 WebView2 时安装过程需要联网。不要关闭系统安全防护来绕过检查。
 
 在备用机的 Codex 中打开这个仓库目录，将 [CODEX_TASK.md](CODEX_TASK.md) 的内容作为任务发送。测试清单在 [TEST_PLAN.md](TEST_PLAN.md)，报告模板在 [REPORT_TEMPLATE.md](REPORT_TEMPLATE.md)。登录由你在软件里完成。
 
@@ -49,11 +49,11 @@ Get-Content .\downloads\0.2.1\SHA256SUMS.txt
 
 ```powershell
 git fetch origin
-git switch codex/launch-model-sync-20261028
+git switch codex/release-single-account-20261029
 git pull --ff-only
 ```
 
-Git 首次切换时会跟踪同名远程分支。切换遇到未提交修改或分叉时保留现场，不用强制重置。`git pull` 更新源码，安装包仍需从上面的指定预发布标签下载。本轮五客户端模型同步验收见 [RELEASE-TEST-0.2.1.md](docs/RELEASE-TEST-0.2.1.md)。
+Git 首次切换时会跟踪同名远程分支。切换遇到未提交修改或分叉时保留现场，不用强制重置。`git pull` 更新源码，安装包仍需从上面的指定预发布标签下载。本轮五客户端模型同步验收见 [RELEASE-TEST-0.2.3.md](docs/RELEASE-TEST-0.2.3.md)。
 
 ## 修改源码和重新构建
 

@@ -74,7 +74,7 @@ WebView2 状态：
 
 ## 回传给主电脑的交接回执
 
-报告保存为 docs/test-reports/YYYY-MM-DD-test-pc-a-0.2.1.md；日期与机器代号替换为实际值，保留本模板。
+报告保存为 docs/test-reports/YYYY-MM-DD-test-pc-a-0.2.3-rc.1.md；日期与机器代号替换为实际值，保留本模板。
 
 回传分支 / 最终提交号：
 实际测试安装包文件名 / SHA256：
