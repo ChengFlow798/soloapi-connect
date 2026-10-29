@@ -1,0 +1,88 @@
+{
+  "testDate": "2026-10-29",
+  "machine": "pc-a",
+  "assistantVersion": "0.2.2-test.20261029",
+  "applicationCommit": "218852fe79c322ab09f57c6bb803924cbcecc78b",
+  "baseCandidateSource": "3ba588fc6e7e402cb19186ead9665e06676ab0ed",
+  "testBranch": "codex/test-pc-021-20261029",
+  "installer": {
+    "name": "SusuanToken-0.2.2-test.20261029-windows-x64-setup.exe",
+    "bytes": 11956285,
+    "sha256": "8dc431bb3049e6893d9a293a5fbb170cc937cedb5255d38776d36e5c34c05b8e",
+    "status": "local test build; not published"
+  },
+  "change": "Login confirmation brand and next-step text only; workspace versions bumped",
+  "tests": {
+    "nativeSoloapi": {
+      "passed": 69,
+      "failed": 0,
+      "ignored": 1
+    },
+    "loginBannerNative": {
+      "passed": 1
+    },
+    "frontend": {
+      "passed": 22
+    },
+    "typecheck": "PASS",
+    "clippyLib": "PASS",
+    "rustfmt": "PASS",
+    "releaseBuild": "PASS",
+    "installedBinaryVerification": "PASS; only expected Tauri NSS marker differs"
+  },
+  "clients": {
+    "codex": {
+      "liveLocation": "PASS",
+      "runningWriteGate": "PASS",
+      "newModelMenu": "BLOCKED: current conversation host must remain running",
+      "newCandidateReply": "NOT_RUN",
+      "configPreserved": true
+    },
+    "claudeCode": {
+      "version": "2.1.304",
+      "inventoryWritten": 11,
+      "model": "gpt-6-astra",
+      "group": "GPT enterprise Pro recommended",
+      "reply": "FAIL",
+      "error": "Failed to authenticate. API Error: 403 This group does not allow /v1/messages dispatch",
+      "tools": "NOT_RUN after protocol rejection",
+      "recoveredExactPreTestConfig": true,
+      "productRestoreVerified": false
+    },
+    "claudeDesktop": {
+      "version": "3.1623.0.0",
+      "groupCompatibility": "UNSUPPORTED: recommended GPT group has no supported Claude model",
+      "writeRejected": true,
+      "reply": "NOT_RUN; await user-approved compatible Claude group"
+    },
+    "workbuddy": {
+      "version": "5.8.3",
+      "inventoryWritten": 11,
+      "actualMenu": "PASS",
+      "reply": "PASS",
+      "readWriteRead": "PASS",
+      "restore": "PASS",
+      "afterReopenVersion": "5.9.3.0",
+      "afterReopenGate": "WorkBuddy 5.9.3.0 的配置结构尚未适配，请联系支持；原配置未改动",
+      "current593Compatibility": "NOT_RUN; safely refused"
+    },
+    "dsh": {
+      "version": "0.2.1-rc.3",
+      "inventoryWritten": 11,
+      "actualMenu": "PASS; nested full model list",
+      "newSessionDefault": "gpt-6-astra",
+      "reply": "PASS",
+      "readWriteRead": "PASS",
+      "intermediateToolError": "First Write request lacked non-empty justification; model corrected it and completed without permission policy changes",
+      "restore": "PASS",
+      "reopenAfterRestore": "PASS; original default and login retained"
+    }
+  },
+  "securityAndScope": {
+    "noProductionChanges": true,
+    "noHostCodexTermination": true,
+    "noCredentialsCommitted": true,
+    "noBlanketModelCalls": true
+  },
+  "productionReadiness": "NOT_READY for unrestricted five-client release"
+}

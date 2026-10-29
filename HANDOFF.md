@@ -1,6 +1,6 @@
 # 两台 agent 的当前交接
 
-更新日期：2026-10-29。接收方：备用 Windows 测试机上的 agent。任务：测试速算通 0.2.1 的五客户端接入，回传实际结果与必要修复。主电脑仍可能同时开发；备用机 pc-a 已回传阶段报告，定位和运行保护通过；账号登录后的模型同步与真实调用仍待测，不能据此发布正式版。
+更新日期：2026-10-29。接收方：备用 Windows 测试机上的 agent。任务：测试速算通 0.2.1 的五客户端接入，回传实际结果与必要修复。主电脑仍可能同时开发；备用机 pc-a 已回传阶段报告，定位和运行保护通过；用户已登录；022 测试修正版的 WorkBuddy 5.8.3 / DSH 真实菜单、回复、工具和恢复通过，两个 Claude 的指定组不兼容，Codex 新候选闭环仍待测。
 
 2026-10-29 用户指定后续使用 ChengFlow798 账号，已接收仓库转移。GitHub 核验 owner 为 ChengFlow798，仓库 ID 1427864401 保持不变，账号有 ADMIN 权限，仓库仍为私有，GitHub Actions 仍禁用。两份历史 Release 的六个附件 ID、大小和摘要均保留，冻结分支与标签未改变。主电脑 origin 已更新为下方地址；备用机也更新本仓 origin，后续访问和终端认证均使用 ChengFlow798。此前离线包中的旧地址属于历史快照，接手后按本文件当前地址更新。[GitHub 仓库转移说明](https://docs.github.com/en/repositories/creating-and-managing-repositories/transferring-a-repository)。
 
@@ -101,3 +101,11 @@ git log -5 --oneline refs/remotes/test-pc/codex/test-pc-021-20261028
 已从 ca309aaacc4bf95479bd180865eec75a9a1a8baf 建立独立 codex/test-pc-021-20261029，原始 0.2.1 安装包哈希匹配。完成宿主外安装、五客户端真实定位与运行写入保护、Code 中文/空格路径、卸载重装保留数据；22 项界面测试、TypeScript、15 项受控进程样本、脚本语法、rustfmt 和前端构建通过。应用源码未修改。
 
 账号会话失效，等待用户在速算通重新登录。完整模型菜单、首条回复、文件工具和同步后恢复仍 BLOCKED/NOT_RUN。当前 Codex 不会被结束。报告：docs/test-reports/2026-10-29-test-pc-a-0.2.1.md；脱敏机器证据：docs/test-reports/evidence/2026-10-29-pc-a-021-summary.json。主电脑请 fetch 该独立分支阅读，不将本阶段报告当作正式验收通过。
+
+## pc-a 最新续测与上线评估（2026-10-29）
+
+当前回传分支 codex/test-pc-021-20261029，提示修复源码 218852fe79c322ab09f57c6bb803924cbcecc78b，已构建并安装独立 0.2.2-test.20261029；原始 021 Release 未替换。新安装包 SHA256 8dc431bb3049e6893d9a293a5fbb170cc937cedb5255d38776d36e5c34c05b8e，本地保存、未发布。
+
+查看 docs/test-reports/2026-10-29-test-pc-a-0.2.2.md 与 evidence/2026-10-29-pc-a-022-summary.json。WorkBuddy 5.8.3 与 DSH rc.3 的完整 11 模型、真实回复、文件工具和产品恢复通过；Code 写入后调用返回 403（组不允许 Messages），已恢复原配置；Desktop 指定组无兼容 Claude 模型。WorkBuddy 重开自动升级 5.9.3，当前适配器安全拒绝新版本。用户已完成登录，不再要求重复登录。Codex 当前宿主不可关闭。
+
+下一优先级：分组协议兼容声明/选择过滤，用户指定 Claude 兼容组后补两个 Claude 测试，补 Codex 最终候选闭环，适配 WorkBuddy 5.9.x 或收窄首发范围，再做账号提示和更新分发收尾。用户请求上线差距评估；本轮只补充报告与回传，不改服务端、权限或网站。
