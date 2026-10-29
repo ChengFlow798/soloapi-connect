@@ -137,7 +137,7 @@ pub const CONNECTED_BANNER_JS: &str = r#"(function () {
 
   var text = document.createElement('span');
   text.style.flex = '1';
-  text.textContent = 'LoongPort 已连接，正在准备密钥。你可以继续在这里充值或查看用量，用完直接关掉此窗口。';
+  text.textContent = '速算通已连接。请返回助手选择软件和分组完成接入；你也可以在这里充值或查看用量，用完直接关掉此窗口。';
   bar.appendChild(text);
 
   var btn = document.createElement('button');
