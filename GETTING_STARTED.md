@@ -1,28 +1,30 @@
 # 两台 Windows 电脑同步与测试
 
-私有仓库：https://github.com/icejyzy0430/soloapi-connect
+目标私有仓库：https://github.com/ChengFlow798/soloapi-connect
+
+2026-10-29 已发起仓库转移，当前等待 ChengFlow798 在 GitHub 确认邮件中接受；以下新地址在接收后使用。接收前的 404 不能通过反复安装 Git 解决。旧仓库暂位于 icejyzy0430/soloapi-connect，转移确认后更新本仓 origin；无需删除已有源码。
 
 本仓源码直接位于根目录，克隆后即可开发，不再需要从 Sub2API 仓库提取补丁。基线是 SoloAPI Connect 0.1.5。原电脑已有验证范围和未测项目见 [docs/BASELINE.md](docs/BASELINE.md)。
 
-**当前测试候选是速算通 0.2.1。** 仓库地址不变，请使用 `codex/launch-model-sync-20261028` 分支和 [v0.2.1-test.20261028 预发布](https://github.com/icejyzy0430/soloapi-connect/releases/tag/v0.2.1-test.20261028)。`main`、旧版本标签及网站的正式下载不是本轮候选入口。
+**当前测试候选是速算通 0.2.1。** 仓库转移完成后，请使用上面的新地址、`codex/launch-model-sync-20261028` 分支和 [v0.2.1-test.20261028 预发布](https://github.com/ChengFlow798/soloapi-connect/releases/tag/v0.2.1-test.20261028)。`main`、旧版本标签及网站的正式下载不是本轮候选入口。
 
 两台 agent 每次接手先读 [HANDOFF.md](HANDOFF.md)，按其中固定的源码提交与安装包测试，再把报告和修复提交回测试分支。GitHub 暂时无法访问时，可通过该文档中的 Git bundle 流程离线交接。
 
 ## 备用机第一次下载
 
-安装 [Git for Windows](https://git-scm.com/downloads/win) 和 [GitHub CLI](https://cli.github.com/)，重新打开 PowerShell。登录 icejyzy0430，或登录已获本私有仓库授权的账号：
+安装 [Git for Windows](https://git-scm.com/downloads/win) 和 [GitHub CLI](https://cli.github.com/)，重新打开 PowerShell。使用用户指定的 ChengFlow798 账号登录：
 
 ```powershell
 gh auth login --hostname github.com --git-protocol https --web
 gh auth setup-git
 ```
 
-私有仓库访问 404 时，先在备用机 agent 实际使用的终端执行 `gh api user --jq .login` 和 `gh repo view icejyzy0430/soloapi-connect --json url,viewerPermission`。Codex/ChatGPT 登录、浏览器 GitHub 登录和终端 Git 认证是不同入口；普通网页抓取不能代替已授权的 GitHub CLI。不要发送密码或 token，具体排查见 HANDOFF.md。
+私有仓库访问 404 时，先在备用机 agent 实际使用的终端执行 `gh api user --jq .login` 和 `gh repo view ChengFlow798/soloapi-connect --json url,viewerPermission`。Codex/ChatGPT 登录、浏览器 GitHub 登录和终端 Git 认证是不同入口；普通网页抓取不能代替已授权的 GitHub CLI。不要发送密码或 token，具体排查见 HANDOFF.md。
 
 在准备存放项目的目录运行下面命令；目标 SoloAPI-Connect 文件夹应尚不存在：
 
 ```powershell
-git clone --branch codex/launch-model-sync-20261028 https://github.com/icejyzy0430/soloapi-connect.git SoloAPI-Connect
+git clone --branch codex/launch-model-sync-20261028 https://github.com/ChengFlow798/soloapi-connect.git SoloAPI-Connect
 Set-Location .\SoloAPI-Connect
 git status
 ```
@@ -34,7 +36,7 @@ git status
 只运行已有安装包不需要 Node、Rust 或 Visual Studio。下载私有仓库里的 0.2.1 候选：
 
 ```powershell
-gh release download v0.2.1-test.20261028 --repo icejyzy0430/soloapi-connect --pattern "SusuanToken-0.2.1-windows-x64-setup.exe" --pattern SHA256SUMS.txt --dir downloads\0.2.1
+gh release download v0.2.1-test.20261028 --repo ChengFlow798/soloapi-connect --pattern "SusuanToken-0.2.1-windows-x64-setup.exe" --pattern SHA256SUMS.txt --dir downloads\0.2.1
 Get-FileHash .\downloads\0.2.1\SusuanToken-0.2.1-windows-x64-setup.exe -Algorithm SHA256
 Get-Content .\downloads\0.2.1\SHA256SUMS.txt
 ```
@@ -84,6 +86,15 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-regression
 ```
 
 ## 日常同步
+
+从旧账号仓库克隆过的电脑，先检查 git status 并保留本地工作，再更新本仓的 origin（不重新初始化、不删除目录）：
+
+```powershell
+git remote set-url origin https://github.com/ChengFlow798/soloapi-connect.git
+git remote -v
+```
+
+若 GitHub CLI 已保存多个账号，使用 `gh auth switch --hostname github.com --user ChengFlow798` 选择本项目账号，再运行 `gh api user --jq .login` 核实。浏览器也在同一个账号下访问新地址。
 
 只接收 main 更新且本地没有修改时：
 

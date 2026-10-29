@@ -2,7 +2,7 @@
 
 本仓为速算通（原 SoloAPI Connect）独立私有客户端仓库，用于主电脑开发、备用机测试与代码同步。
 
-备用机当前使用 [`codex/launch-model-sync-20261028` 测试分支](https://github.com/icejyzy0430/soloapi-connect/tree/codex/launch-model-sync-20261028)和 [0.2.1 预发布附件](https://github.com/icejyzy0430/soloapi-connect/releases/tag/v0.2.1-test.20261028)。仓库地址不变；本轮候选未合入 main，也没有替换网站正式下载。
+备用机当前使用 [`codex/launch-model-sync-20261028` 测试分支](https://github.com/ChengFlow798/soloapi-connect/tree/codex/launch-model-sync-20261028)和 [0.2.1 预发布附件](https://github.com/ChengFlow798/soloapi-connect/releases/tag/v0.2.1-test.20261028)。2026-10-29 已按用户指定发起向 ChengFlow798 的仓库转移，上述新地址需接收方在 GitHub 确认邮件中接受后使用，接收前可能仍返回 404。详情见 HANDOFF.md；本轮候选未合入 main，也没有替换网站正式下载。
 
 0.2.1 补齐五种客户端的模型目录同步与语义回读：Codex 固定写入当前分组目录，Claude Code 写入完整模型菜单，Claude Desktop 导入其直连模式接受的全部 Claude 模型并把所选模型排在默认位置，DSH 导入完整文本目录并按协议拆分混合列表，WorkBuddy 保持完整导入和自主选择。写入前再次核对当前授权；空目录、重复模型、错误指针或模型被撤销时停止，不把文件保存成功等同于真实回复成功。
 
@@ -18,7 +18,7 @@
 - **测试清单与报告：** [TEST_PLAN.md](TEST_PLAN.md)、[REPORT_TEMPLATE.md](REPORT_TEMPLATE.md)
 - **基线来源与未测范围：** [docs/BASELINE.md](docs/BASELINE.md)
 
-源码直接位于本仓根目录的 `src/`、`src-tauri/`，不需要原 Sub2API 工作区。0.1.5 基线包在本私有仓库的 [历史测试附件](https://github.com/icejyzy0430/soloapi-connect/releases/tag/v0.1.5-test.20261021) 中；本轮 0.1.7 候选包保存在本机 `test-results/workbuddy-dsh-acceptance-20261022/package/`，尚未上传发布。
+源码直接位于本仓根目录的 `src/`、`src-tauri/`，不需要原 Sub2API 工作区。0.1.5 基线包在本私有仓库的 [历史测试附件](https://github.com/ChengFlow798/soloapi-connect/releases/tag/v0.1.5-test.20261021) 中；本轮 0.1.7 候选包保存在本机 `test-results/workbuddy-dsh-acceptance-20261022/package/`，尚未上传发布。
 
 当前 0.1.9 测试包位于本机 `test-results/onboarding-019-package/`。首页持久状态、企业 Pro 分组在 WorkBuddy / DSH 的真实回复与工具调用、安装升级和恢复记录见 [0.1.9 验收报告](docs/test-reports/2026-10-23-onboarding-0.1.9.md)。
 

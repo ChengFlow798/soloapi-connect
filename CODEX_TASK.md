@@ -1,5 +1,7 @@
 # 备用机接手任务
 
+本项目目标仓库为 https://github.com/ChengFlow798/soloapi-connect，使用用户指定的 ChengFlow798 账号访问。2026-10-29 已发起仓库转移，当前等待该账号在 GitHub 确认邮件中接受；先核对 HANDOFF.md 的迁移状态与实际 owner，新地址接收前可能返回 404。若从旧账号地址克隆，保留本地工作，迁移确认后更新本仓 origin；不要要求用户改登录 icejyzy0430。
+
 请在这台备用 Windows 电脑上测试本仓的速算通 / SoloAPI Connect 0.2.1 候选。先读 AGENTS.md、HANDOFF.md、GETTING_STARTED.md、docs/RELEASE-TEST-0.2.1.md 和 docs/test-reports/2026-10-28-model-sync-0.2.1.md。TEST_PLAN.md 和 docs/BASELINE.md 供历史范围对照。
 
 检查 git status、当前分支、远程地址与工具环境，保留已有修改。源码位于仓库根目录，不需要寻找 Sub2API 工程或旧电脑的目录。
