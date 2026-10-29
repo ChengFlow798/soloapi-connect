@@ -2,7 +2,7 @@
 
 本仓为速算通（原 SoloAPI Connect）独立私有客户端仓库，用于主电脑开发、备用机测试与代码同步。
 
-备用机当前使用 [`codex/launch-model-sync-20261028` 测试分支](https://github.com/ChengFlow798/soloapi-connect/tree/codex/launch-model-sync-20261028)和 [0.2.1 预发布附件](https://github.com/ChengFlow798/soloapi-connect/releases/tag/v0.2.1-test.20261028)。2026-10-29 已按用户指定发起向 ChengFlow798 的仓库转移，上述新地址需接收方在 GitHub 确认邮件中接受后使用，接收前可能仍返回 404。详情见 HANDOFF.md；本轮候选未合入 main，也没有替换网站正式下载。
+备用机当前使用 [`codex/launch-model-sync-20261028` 测试分支](https://github.com/ChengFlow798/soloapi-connect/tree/codex/launch-model-sync-20261028)和 [0.2.1 预发布附件](https://github.com/ChengFlow798/soloapi-connect/releases/tag/v0.2.1-test.20261028)。2026-10-29 已按用户指定完成向 ChengFlow798 的仓库转移，保持私有，提交历史与测试附件已核验保留。详情见 HANDOFF.md；本轮候选未合入 main，也没有替换网站正式下载。
 
 0.2.1 补齐五种客户端的模型目录同步与语义回读：Codex 固定写入当前分组目录，Claude Code 写入完整模型菜单，Claude Desktop 导入其直连模式接受的全部 Claude 模型并把所选模型排在默认位置，DSH 导入完整文本目录并按协议拆分混合列表，WorkBuddy 保持完整导入和自主选择。写入前再次核对当前授权；空目录、重复模型、错误指针或模型被撤销时停止，不把文件保存成功等同于真实回复成功。
 

@@ -2,20 +2,20 @@
 
 更新日期：2026-10-29。接收方：备用 Windows 测试机上的 agent。任务：测试速算通 0.2.1 的五客户端接入，回传实际结果与必要修复。主电脑仍可能同时开发；当前没有收到备用机验收回执，不代表已完成实机测试。
 
-2026-10-29 用户指定后续使用 ChengFlow798 账号。仓库转移请求已发出，当前等待该账号在 GitHub 确认邮件中接受；接收前仓库仍属于 icejyzy0430，新地址可能返回 404。GitHub 的接收要求见[仓库转移说明](https://docs.github.com/en/repositories/creating-and-managing-repositories/transferring-a-repository)。接收后核对 owner、私有状态、提交与附件，再更新两台电脑的 origin，后续访问和终端认证均使用 ChengFlow798。此前离线包中的旧地址属于历史快照，接手后按本文件目标地址更新。
+2026-10-29 用户指定后续使用 ChengFlow798 账号，已接收仓库转移。GitHub 核验 owner 为 ChengFlow798，仓库 ID 1427864401 保持不变，账号有 ADMIN 权限，仓库仍为私有，GitHub Actions 仍禁用。两份历史 Release 的六个附件 ID、大小和摘要均保留，冻结分支与标签未改变。主电脑 origin 已更新为下方地址；备用机也更新本仓 origin，后续访问和终端认证均使用 ChengFlow798。此前离线包中的旧地址属于历史快照，接手后按本文件当前地址更新。[GitHub 仓库转移说明](https://docs.github.com/en/repositories/creating-and-managing-repositories/transferring-a-repository)。
 
 ## 固定本轮版本
 
 | 项目 | 当前值 |
 |---|---|
-| 目标私有仓库 | https://github.com/ChengFlow798/soloapi-connect（接收转移后可用） |
+| 当前私有仓库 | https://github.com/ChengFlow798/soloapi-connect |
 | 交接分支 | `codex/launch-model-sync-20261028` |
 | 候选程序源码提交 | `3ba588fc6e7e402cb19186ead9665e06676ab0ed` |
 | 安装包 Release | [`v0.2.1-test.20261028`](https://github.com/ChengFlow798/soloapi-connect/releases/tag/v0.2.1-test.20261028) |
 | 安装包文件名 | `SusuanToken-0.2.1-windows-x64-setup.exe` |
 | 安装包 SHA256 | `404b625575eabda877e6681e1703c5db7da45d796bce830fb3549f53bfd90982` |
 | 安装包大小 / 签名 | 8,285,800 字节 / NotSigned |
-| 当前阶段 | 仓库转移待接收；备用机实测待回传；候选未合入 main，未替换网站正式下载 |
+| 当前阶段 | 仓库转移完成；备用机实测待回传；候选未合入 main，未替换网站正式下载 |
 
 本交接文档的提交可以晚于候选程序源码提交。后续文档提交不会自动改变上面的安装包；若程序源码发生变化，需更新版本、重新构建并明确新的提交与哈希，不把旧安装包当作新代码验收。
 

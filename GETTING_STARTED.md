@@ -1,12 +1,12 @@
 # 两台 Windows 电脑同步与测试
 
-目标私有仓库：https://github.com/ChengFlow798/soloapi-connect
+当前私有仓库：https://github.com/ChengFlow798/soloapi-connect
 
-2026-10-29 已发起仓库转移，当前等待 ChengFlow798 在 GitHub 确认邮件中接受；以下新地址在接收后使用。接收前的 404 不能通过反复安装 Git 解决。旧仓库暂位于 icejyzy0430/soloapi-connect，转移确认后更新本仓 origin；无需删除已有源码。
+2026-10-29 已完成仓库转移，GitHub owner 已核实为 ChengFlow798，源码历史和测试附件保留。此前仓库属于 icejyzy0430，ChengFlow798 未获授权时访问私有仓库会返回 404。两台电脑后续使用当前地址与 ChengFlow798 账号；已有源码只需更新本仓 origin，无需删除重建。
 
 本仓源码直接位于根目录，克隆后即可开发，不再需要从 Sub2API 仓库提取补丁。基线是 SoloAPI Connect 0.1.5。原电脑已有验证范围和未测项目见 [docs/BASELINE.md](docs/BASELINE.md)。
 
-**当前测试候选是速算通 0.2.1。** 仓库转移完成后，请使用上面的新地址、`codex/launch-model-sync-20261028` 分支和 [v0.2.1-test.20261028 预发布](https://github.com/ChengFlow798/soloapi-connect/releases/tag/v0.2.1-test.20261028)。`main`、旧版本标签及网站的正式下载不是本轮候选入口。
+**当前测试候选是速算通 0.2.1。** 请使用上面的新地址、`codex/launch-model-sync-20261028` 分支和 [v0.2.1-test.20261028 预发布](https://github.com/ChengFlow798/soloapi-connect/releases/tag/v0.2.1-test.20261028)。`main`、旧版本标签及网站的正式下载不是本轮候选入口。
 
 两台 agent 每次接手先读 [HANDOFF.md](HANDOFF.md)，按其中固定的源码提交与安装包测试，再把报告和修复提交回测试分支。GitHub 暂时无法访问时，可通过该文档中的 Git bundle 流程离线交接。
 
