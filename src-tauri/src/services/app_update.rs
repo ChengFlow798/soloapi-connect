@@ -335,7 +335,7 @@ fn updater_pubkey(app: &AppHandle) -> Option<String> {
 
 /// minisign 验签，逐字对齐 updater 插件 `download()` 内联的 verify_signature
 /// （base64 解码 → key/signature decode → verify quiet）。
-fn verify_installer_signature(
+pub(crate) fn verify_installer_signature(
     bytes: &[u8],
     release_signature: &str,
     pub_key: &str,
@@ -514,7 +514,7 @@ async fn download_update_bytes(app: &AppHandle, update: &Update) -> Result<Vec<u
 
 /// 执行安装并按平台收尾。Windows 的安装器会替换并退出当前进程；
 /// macOS/Linux 先安装再走统一的重启路径。
-async fn install_bytes_and_restart(
+pub(crate) async fn install_bytes_and_restart(
     app: &AppHandle,
     update: Update,
     bytes: Vec<u8>,

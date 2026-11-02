@@ -7,6 +7,7 @@ import {
 } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SoloWelcome, targets } from "./SoloWelcome";
+vi.mock("./SoloUpdater", () => ({ SoloUpdater: () => null }));
 const mocks = vi.hoisted(() => ({ invoke: vi.fn(), login: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (...args: unknown[]) => mocks.invoke(...args),

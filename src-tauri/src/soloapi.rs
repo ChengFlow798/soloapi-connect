@@ -14,11 +14,13 @@ mod desktop_formats;
 mod launch;
 mod model_sync;
 mod paths;
+mod updater;
 mod wallet;
 pub(crate) use backup::before_write as backup_before_write;
 pub use catalog::*;
 pub use connections::*;
 pub use launch::*;
+pub use updater::*;
 pub use wallet::*;
 
 pub(crate) fn selected_desktop_provider(

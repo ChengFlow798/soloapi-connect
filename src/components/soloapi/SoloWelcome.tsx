@@ -13,6 +13,7 @@ import { settingsApi } from "@/lib/api/settings";
 import { cn } from "@/lib/utils";
 import { ConfigLocationPanel } from "./ConfigLocationPanel";
 import { AccountWallet } from "./AccountWallet";
+import { SoloUpdater } from "./SoloUpdater";
 import susuanWordmark from "@/assets/susuan/wordmark-v1.png";
 import {
   groupCategories,
@@ -176,6 +177,7 @@ export function SoloWelcome() {
           alt="速算通"
         />{" "}
         <span className="solo-version">Windows 测试版</span>
+        <SoloUpdater />
       </div>
       <div className="solo-heading">
         <div>

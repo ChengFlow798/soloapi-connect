@@ -767,6 +767,8 @@ pub fn run() {
             soloapi::soloapi_catalog,
             soloapi::soloapi_account_status,
             soloapi::soloapi_logout,
+            soloapi::soloapi_check_update,
+            soloapi::soloapi_install_update,
             soloapi::soloapi_take_open_intent,
             soloapi::soloapi_prepare_group,
             soloapi::soloapi_connections,

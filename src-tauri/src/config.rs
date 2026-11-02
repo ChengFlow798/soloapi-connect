@@ -52,7 +52,8 @@ pub const GITHUB_REPO: &str = "https://github.com/SailingLoong/LoongPort";
 /// 归一化在 website 服务端（functions/api/latest-beta.json.ts，取最新创建的
 /// Release、不分正式/预发布）。仅 Rust 侧消费（前端不直接拉清单），所以
 /// **不进**文件末尾的 frontend_copies_match 对照闸。
-pub const UPDATE_BETA_MANIFEST_URL: &str = "https://updates.soloapi.invalid/latest-beta.json";
+pub const UPDATE_BETA_MANIFEST_URL: &str =
+    "https://susuantoken.com/downloads/connect/beta/latest.json";
 
 /// 获取用户主目录，带回退和日志
 ///

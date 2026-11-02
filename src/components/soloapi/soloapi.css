@@ -54,6 +54,29 @@
   background: #f7f8f4;
 }
 
+.solo-update-control { margin-left: auto; display: flex; align-items: flex-end; flex-direction: column; gap: 5px; text-transform: none; letter-spacing: normal; }
+.solo-update-control button { gap: 7px; font-size: 12px; }
+.solo-update-available { color: #146ab5; border-color: #b5d8f5; background: #f0f8ff; }
+.solo-update-status { font-size: 11px; color: #687b73; max-width: 300px; }
+.solo-update-dialog { width: min(760px, calc(100vw - 40px)); max-width: 760px; padding: 0; gap: 0; border-radius: 20px; overflow: hidden; background: white; color: #172238; }
+.solo-update-title { display: flex; align-items: center; gap: 13px; padding: 27px 34px; border-bottom: 1px solid #e5eaf0; }
+.solo-update-title h2 { font-size: 23px; font-weight: 700; }
+.solo-update-icon { display: grid; place-items: center; width: 41px; height: 41px; border-radius: 13px; background: linear-gradient(135deg,#1854e1,#0d9ea8); color: white; }
+.solo-update-body { padding: 27px 34px; overflow-y: auto; min-height: 180px; max-height: 55vh; }
+.solo-update-version { display: block; color: #2458dc; margin-bottom: 12px; }
+.solo-update-body > p { color: #596b83; line-height: 1.7; }
+.solo-update-notes { border-top: 1px solid #e5eaf0; margin-top: 24px; padding-top: 18px; color: #42536a; font-size: 14px; line-height: 1.8; overflow-wrap: anywhere; }
+.solo-update-notes h3 { font-weight: 650; color: #172238; margin-bottom: 12px; }
+.solo-update-notes ul, .solo-update-notes ol { padding-left: 22px; list-style: revert; }
+.solo-update-notes p { margin: 8px 0; }
+.solo-update-footer { padding: 20px 26px; display: flex; justify-content: flex-end; align-items: center; gap: 12px; background: #edf3f8; border-top: 1px solid #d9e4ef; }
+.solo-update-footer small { margin-right: auto; max-width: 270px; color: #67788b; font-size: 11px; }
+.solo-update-footer button { gap: 8px; border-radius: 13px; height: 43px; }
+.solo-update-footer button:last-child { background: linear-gradient(115deg,#2054d8,#0b98ab); color: white; }
+.solo-update-progress { margin-top: 18px; font-size: 13px; color: #2458dc; }
+.solo-update-progress progress { width: 100%; height: 8px; margin-top: 10px; accent-color: #2461d7; }
+.solo-update-error { color: #b42335 !important; margin-top: 16px; overflow-wrap: anywhere; }
+
 .solo-wallet {
   margin: 20px 0;
 }

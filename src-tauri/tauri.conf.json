@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "速算通",
   "mainBinaryName": "SoloAPIConnect",
-  "version": "0.2.3-rc.1",
+  "version": "0.2.4-rc.1",
   "identifier": "cc.soloapi.connect",
   "build": {
     "frontendDist": "../dist",
@@ -37,15 +37,8 @@
   "bundle": {
     "active": true,
     "publisher": "SoloAPI",
-    "targets": [
-      "nsis",
-      "app",
-      "dmg",
-      "appimage",
-      "deb",
-      "rpm"
-    ],
-    "createUpdaterArtifacts": false,
+    "targets": ["nsis", "app", "dmg", "appimage", "deb", "rpm"],
+    "createUpdaterArtifacts": true,
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -57,12 +50,7 @@
       "nsis": {
         "installerIcon": "icons/icon.ico",
         "uninstallerIcon": "icons/icon.ico",
-        "languages": [
-          "English",
-          "SimpChinese",
-          "TradChinese",
-          "Japanese"
-        ]
+        "languages": ["English", "SimpChinese", "TradChinese", "Japanese"]
       }
     },
     "macOS": {
@@ -78,14 +66,17 @@
   "plugins": {
     "deep-link": {
       "desktop": {
-        "schemes": [
-          "soloapi"
-        ]
+        "schemes": ["soloapi"]
       }
     },
     "updater": {
-      "pubkey": "",
-      "endpoints": []
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDU1N0M2MUQ0QkM1NkQ4MTgKUldRWTJGYTgxR0Y4VmZnSTI0NDRHeS9hWWJFK0kxb3NhMmd6ZCt2SmhyZkJSaVQ5bFdlQlZWYVQK",
+      "endpoints": [
+        "https://susuantoken.com/downloads/connect/beta/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }
