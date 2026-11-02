@@ -32,7 +32,7 @@ const group = {
   name: "企业 Pro",
   platform: "openai",
   rateMultiplier: 1,
-  models: [],
+  models: ["gpt-one", "gpt-two"],
   targets: targets.map((t) => t.id),
 };
 const prepared = {
@@ -152,6 +152,116 @@ async function select(category = "GPT", value = "1:21") {
 }
 
 describe("速算通 saved connections and on-demand provisioning", () => {
+  it("keeps unclassified and GPT-only groups outside the Claude category", async () => {
+    catalog = [
+      {
+        id: 1,
+        label: "用户 A",
+        groups: [
+          {
+            ...group,
+            id: 21,
+            name: "Claude 已确认",
+            models: ["claude-sonnet-test"],
+          },
+          { ...group, id: 22, name: "待核验分组", models: [] },
+          { ...group, id: 23, name: "GPT 专用", models: ["gpt-test"] },
+          {
+            ...group,
+            id: 24,
+            name: "混合兼容",
+            models: ["gpt-test", "claude-opus-test"],
+          },
+        ],
+        error: null,
+      },
+    ];
+    await enter("Claude Code 命令行版");
+    const category = within(screen.getByLabelText("模型大类")).getByRole(
+      "button",
+      { name: /^Claude/ },
+    );
+    fireEvent.click(category);
+    expect(category).toHaveTextContent("2 个分组可查看");
+    const options = within(screen.getByLabelText("小分组"));
+    expect(
+      options.getByRole("option", { name: /Claude 已确认/ }),
+    ).toBeInTheDocument();
+    expect(
+      options.getByRole("option", { name: /混合兼容/ }),
+    ).toBeInTheDocument();
+    expect(
+      options.queryByRole("option", { name: /待核验分组/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      options.queryByRole("option", { name: /GPT 专用/ }),
+    ).not.toBeInTheDocument();
+    expect(calls("soloapi_prepare_group")).toHaveLength(0);
+    expect(calls("soloapi_connect_client")).toHaveLength(0);
+  });
+  it("keeps unknown groups accessible in all groups without claiming a category", async () => {
+    catalog = [
+      {
+        id: 1,
+        label: "用户 A",
+        groups: [{ ...group, models: [] }],
+        error: null,
+      },
+    ];
+    await enter();
+    expect(
+      within(screen.getByLabelText("小分组")).getByRole("option", {
+        name: /企业 Pro.*模型待核验/,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByLabelText("模型大类")).getByRole("button", {
+        name: /^Claude/,
+      }),
+    ).toBeDisabled();
+    expect(screen.getByText(/1 个分组尚未返回模型信息/)).toBeInTheDocument();
+    expect(calls("soloapi_prepare_group")).toHaveLength(0);
+    fireEvent.change(screen.getByLabelText("小分组"), {
+      target: { value: "1:21" },
+    });
+    await waitFor(() => expect(calls("soloapi_prepare_group")).toHaveLength(1));
+    await screen.findByRole("option", { name: "gpt-one" });
+    expect(
+      within(screen.getByLabelText("模型大类")).getByRole("button", {
+        name: /^GPT/,
+      }),
+    ).toBeEnabled();
+  });
+  it("keeps Claude selected when a group's refreshed catalog no longer contains Claude", async () => {
+    catalog = [
+      {
+        id: 1,
+        label: "用户 A",
+        groups: [{ ...group, models: ["claude-before-refresh"] }],
+        error: null,
+      },
+    ];
+    nextPrepared = {
+      ...prepared,
+      models: ["gpt-only-now"],
+      model: "gpt-only-now",
+    };
+    await enter("Claude Code 命令行版");
+    const category = within(screen.getByLabelText("模型大类")).getByRole(
+      "button",
+      { name: /^Claude/ },
+    );
+    fireEvent.click(category);
+    fireEvent.change(screen.getByLabelText("小分组"), {
+      target: { value: "1:21" },
+    });
+    await screen.findByText(/该分组当前没有 Claude 模型/);
+    expect(category).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByLabelText("模型")).toBeDisabled();
+    expect(screen.getByLabelText("小分组")).toHaveValue("");
+    expect(calls("soloapi_connect_client")).toHaveLength(0);
+  });
+
   it("marks legacy connections as needing a model sync without claiming their old count was verified", async () => {
     connections = [
       {
@@ -254,6 +364,14 @@ describe("速算通 saved connections and on-demand provisioning", () => {
       models: ["claude-sonnet-4-6", "claude-opus-4-8"],
       model: "claude-sonnet-4-6",
     };
+    catalog = [
+      {
+        id: 1,
+        label: "用户 A",
+        groups: [{ ...group, models: nextPrepared.models }],
+        error: null,
+      },
+    ];
     await enter(name);
     await select("Claude");
     expect(screen.getByLabelText("模型")).toBeEnabled();

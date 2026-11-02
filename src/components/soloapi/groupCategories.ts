@@ -30,7 +30,8 @@ export function modelCategory(
   const id = model
     .trim()
     .toLowerCase()
-    .replace(/\[1m\]$/i, "");
+    .replace(/\[1m\]$/i, "")
+    .replace(/^anthropic\//, "");
   if (/^(gpt-|codex-|o[134](?:$|-))/.test(id)) return "gpt";
   if (/^claude-/.test(id)) return "claude";
   if (/^(gemini-|grok(?:$|-))/.test(id)) return "gemini-grok";

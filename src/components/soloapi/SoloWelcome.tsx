@@ -333,11 +333,9 @@ function ConnectionWizard({
         value: `${a.id}:${g.id}`,
       })),
   );
+  const unknownGroupCount = groups.filter((g) => !g.models.length).length;
   const visible = groups.filter(
-    (g) =>
-      !category ||
-      !g.models.length ||
-      g.models.some((m) => modelCategory(m) === category),
+    (g) => !category || g.models.some((m) => modelCategory(m) === category),
   );
   const selectedGroup = groups.find((g) => g.value === selected);
   const visibleModels =
@@ -395,20 +393,8 @@ function ConnectionWizard({
         relayId: g.accountId,
         groupId: g.id,
       });
-      setPrepared(result);
-      let choices = result.models.filter(
+      const choices = result.models.filter(
         (m) => !category || modelCategory(m) === category,
-      );
-      if (!choices.length && result.models.length) {
-        setCategory(modelCategory(result.models[0]));
-        choices = result.models;
-      }
-      setModel(
-        choices.includes(previousModel)
-          ? previousModel
-          : choices.includes(result.model)
-            ? result.model
-            : (choices[0] ?? ""),
       );
       setAccounts((rows) =>
         rows.map((a) =>
@@ -421,6 +407,19 @@ function ConnectionWizard({
                 ),
               },
         ),
+      );
+      if (category && !choices.length) {
+        setSelected("");
+        const name = groupCategories.find((c) => c.id === category)?.name;
+        throw "该分组当前没有 " + name + " 模型，已更新列表，请重新选择分组。";
+      }
+      setPrepared(result);
+      setModel(
+        choices.includes(previousModel)
+          ? previousModel
+          : choices.includes(result.model)
+            ? result.model
+            : (choices[0] ?? ""),
       );
     });
   const apply = () =>
@@ -600,10 +599,8 @@ function ConnectionWizard({
             </Button>
             <div className="solo-categories" aria-label="模型大类">
               {groupCategories.map((c) => {
-                const count = groups.filter(
-                  (g) =>
-                    !g.models.length ||
-                    g.models.some((m) => modelCategory(m) === c.id),
+                const count = groups.filter((g) =>
+                  g.models.some((m) => modelCategory(m) === c.id),
                 ).length;
                 return (
                   <button
@@ -619,25 +616,36 @@ function ConnectionWizard({
                   >
                     <strong>{c.name}</strong>
                     <small>
-                      {count ? `${count} 个分组可查看` : "暂无可选分组"}
+                      {count
+                        ? `${count} 个分组可查看`
+                        : unknownGroupCount
+                          ? "暂无已确认分组"
+                          : "暂无可选分组"}
                     </small>
                   </button>
                 );
               })}
             </div>
+            {unknownGroupCount > 0 && (
+              <p className="solo-hint">
+                {unknownGroupCount} 个分组尚未返回模型信息，暂不归入模型大类。
+                可在“全部可用分组”中选择并读取模型后再确认。
+              </p>
+            )}
             <div className="solo-selects">
               <label>
                 小分组
                 <select
                   aria-label="小分组"
                   value={selected}
-                  disabled={!!busy || !groups.length}
+                  disabled={!!busy || !visible.length}
                   onChange={(e) => selectGroup(e.target.value)}
                 >
                   <option value="">选择分组</option>
                   {visible.map((g) => (
                     <option key={g.value} value={g.value}>
                       {g.name}
+                      {!g.models.length && " · 模型待核验"}
                       {accounts.length > 1 ? ` · ${g.account}` : ""} ·{" "}
                       {g.rateMultiplier}×
                     </option>

@@ -7,6 +7,10 @@ import {
 } from "./groupCategories";
 
 describe("SoloAPI model categories", () => {
+  it("recognizes namespaced Claude routes supported by Desktop", () => {
+    expect(modelCategory("anthropic/claude-sonnet-4-6")).toBe("claude");
+    expect(modelCategory("ANTHROPIC/CLAUDE-OPUS-4-8[1M]")).toBe("claude");
+  });
   it("classifies the OpenAI-hosted domestic catalog by model, not hosting platform", () => {
     expect(
       modelCategory("cn:kimi-k3-1", { appId: "codex", groupName: "国模特惠" }),

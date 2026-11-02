@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-02",
+  "machine": "test-pc-a",
+  "branch": "codex/test-pc-claude-groups-20261102",
+  "baseCommit": "7483d3e570f15fb689bbbc2093e5241e291188ce",
+  "installedVersion": "0.2.4-rc.2",
+  "installedExecutableSha256": "860feae306eca4c058e47157c6c09ffd307561fa25f412f14ac2ef08abf2627f",
+  "fixInstalledOnPc": false,
+  "changedProductScope": "Frontend category presentation and category-consistent selection only",
+  "categoryFindings": [
+    {
+      "id": "CATEGORY-EMPTY",
+      "confirmed": true,
+      "reason": "Empty model hints were included in every category and category count"
+    },
+    {
+      "id": "CATEGORY-SWITCH",
+      "confirmed": true,
+      "reason": "Prepare response without selected category silently switched category and offered all returned models"
+    },
+    {
+      "id": "CATEGORY-NAMESPACE",
+      "confirmed": true,
+      "reason": "anthropic/claude routes supported by Desktop fell through to the GPT default"
+    }
+  ],
+  "fix": {
+    "unknownModels": "Excluded from category counts and filtered lists; accessible in All groups with an explicit pending-model label",
+    "mixedGroups": "Remain visible in each category actually represented by their returned model list",
+    "staleModelResponse": "Retains category, refreshes group metadata, clears selection and asks for another group instead of silently switching",
+    "namespacedClaude": "Recognized as Claude; original upstream model ID unchanged",
+    "protocolAndAuthorizationLogicChanged": false,
+    "automaticKeyCreationAdded": false
+  },
+  "desktop": {
+    "observedAt": "2026-11-02T20:15:30.2156341+08:00",
+    "outsidePackagedHost": true,
+    "profilePath": "%LOCALAPPDATA%\\Claude-3p\\configLibrary\\7bbf6154-6b71-4baa-9394-1ce05936948c.json",
+    "profileExists": true,
+    "profileIdMatchesApplicationConstant": true,
+    "metaAppliedIdMatches": true,
+    "metaEntryExists": true,
+    "normalDeploymentMode": "3p",
+    "gatewayDeploymentMode": "3p",
+    "provider": "gateway",
+    "authScheme": "bearer",
+    "apiKeyPresent": true,
+    "modelCount": 17,
+    "allModelIdsHaveClaudePrefix": true,
+    "runningMainProcessCount": 1,
+    "detectedVersions": [
+      "3.1623.0"
+    ],
+    "customDataDirFlagObserved": false,
+    "configModified": false,
+    "replyTest": "NOT_RUN"
+  },
+  "validation": {
+    "beforeFix": {
+      "scope": "SoloWelcome and groupCategories suites",
+      "passed": 20,
+      "failed": 4
+    },
+    "afterFix": {
+      "scope": "All five SoloAPI frontend suites used by regression script",
+      "passed": 34,
+      "failed": 0
+    },
+    "checks": [
+      {
+        "name": "regression-after",
+        "exitCode": 0
+      },
+      {
+        "name": "typecheck",
+        "exitCode": 0
+      },
+      {
+        "name": "format-check",
+        "exitCode": 0
+      }
+    ],
+    "rendererBuildExitCode": 0,
+    "nativeSourceChanges": false,
+    "nativeTests": "NOT_RUN; frontend-only change",
+    "windowsInstallerBuild": "NOT_RUN",
+    "updatedInstalledAppUi": "NOT_RUN",
+    "liveCurrentAccountGroupCatalogRefetched": "NOT_RUN; cause reproduced from installed-version source with controlled catalogs",
+    "secretsInReport": false
+  },
+  "rawLocalEvidence": "test-results/claude-groups-20261102"
+}
