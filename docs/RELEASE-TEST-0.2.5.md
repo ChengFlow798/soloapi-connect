@@ -2,13 +2,16 @@
 
 源分支 `codex/online-catalog-20261102`；运行时代码 `c19416b7e76c6874c5e2a434ada8147126f5fd7a`。运行时代码包含 pc-a 的 Claude 分类修复和新增在线目录客户端。配套服务端 `.115` 与管理包 `admin-20261103-connect-catalog` 由主电脑单独发布，测试机不部署后台。
 
-当前是发布候选，尚未替换线上 `.114` 或测试更新源。服务端 API 仍不存在时允许旧目录回退；测试结果必须区分旧流程与真正在线目录。
+当前是测试候选，官网测试更新通道已发布本版，配套后台已暂存但尚未替换线上 `.114`。服务端 API 仍不存在时允许旧目录回退；测试结果必须区分旧流程与真正在线目录。
+
+[官网 Windows x64 安装包](https://susuantoken.com/downloads/connect/releases/0.2.5-rc.1/SusuanToken-0.2.5-rc.1-windows-x64-setup.exe) · [私有仓库预发布附件](https://github.com/ChengFlow798/soloapi-connect/releases/tag/v0.2.5-rc.1)。已安装 0.2.4 更新基础版的测试机直接点击助手右上角检查更新；网站原来的默认正式下载仍保留原版本。
 
 ## 安装包与自动化结果
 
 - Windows x64 NSIS：`SusuanToken-0.2.5-rc.1-windows-x64-setup.exe`，8,365,404 字节。
 - SHA256：`88fbaf82670dd5fab4efc18b954a33d1d4d2cdda4bca098017cb3e7edcefb807`。
 - 按 Release profile 构建，配置中的更新公钥与签名核对一致；完整安装包验签通过，篡改单字节被拒绝。主电脑未安装或运行候选。
+- 2026-11-03 已通过公开 HTTPS 清单重新下载，版本、8,365,404 字节、SHA256 与本地完全一致；使用清单签名验签通过，清单缓存头为 no-store / no-cache。只更新了独立静态更新目录，Nginx 配置哈希与后端进程保持不变。本轮软件内安装实测仍为 NOT_RUN。
 - `scripts/run-regression.ps1 -Stage Source` 全部通过：TypeScript、启动脚本语法、Rust 格式、Clippy、78 项原生测试（2 项按既有规则忽略）、39 项前端测试、renderer 构建。
 - 原生覆盖旧接口回退边界、WebView 代拉认证与组范围保留、目录 schema、Desktop 原生过滤等；前端覆盖在线分类改变后原地刷新、分类删除、缓存只读以及 pc-a 回传问题。
 - 后端及管理端单独通过授权/分类/发布/回退/并发存储测试，50 项管理端相关测试、3 项 i18n 检查，以及构建后的管理页面 headless fixture 验证。真实生产新接口与新客户端首条回复仍在下表等待验收。
