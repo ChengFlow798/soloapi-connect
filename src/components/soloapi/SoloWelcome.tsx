@@ -15,11 +15,7 @@ import { ConfigLocationPanel } from "./ConfigLocationPanel";
 import { AccountWallet } from "./AccountWallet";
 import { SoloUpdater } from "./SoloUpdater";
 import susuanWordmark from "@/assets/susuan/wordmark-v1.png";
-import {
-  groupCategories,
-  modelCategory,
-  type GroupCategory,
-} from "./groupCategories";
+import { groupCategories, modelCategory } from "./groupCategories";
 import "./soloapi.css";
 
 const SITE = "https://susuantoken.com";
@@ -60,12 +56,18 @@ interface Group {
   rateMultiplier: number;
   models: string[];
   targets: string[];
+  modelCategories?: Record<string, string>;
+  modelTargets?: Record<string, string[]>;
+  issues?: string[];
 }
 interface Account {
   id: number;
   label: string;
   groups: Group[];
   error: string | null;
+  categories?: { id: string; label: string }[];
+  revision?: string | null;
+  stale?: boolean;
 }
 interface Prepared {
   providerId: string;
@@ -73,6 +75,8 @@ interface Prepared {
   model: string;
   models: string[];
   keyCreated: boolean;
+  modelCategories?: Record<string, string>;
+  categories?: { id: string; label: string }[];
 }
 interface Connection {
   id: string;
@@ -314,7 +318,7 @@ function ConnectionWizard({
 }) {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [ready, setReady] = useState<Readiness | null>(null);
-  const [category, setCategory] = useState<GroupCategory | "">("");
+  const [category, setCategory] = useState("");
   const [selected, setSelected] = useState("");
   const [prepared, setPrepared] = useState<Prepared | null>(null);
   const [model, setModel] = useState("");
@@ -323,11 +327,24 @@ function ConnectionWizard({
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [restoreArmed, setRestoreArmed] = useState(false);
+  const categories = accounts[0]?.categories?.length
+    ? accounts[0].categories.map((c) => ({ id: c.id, name: c.label }))
+    : groupCategories;
+  const stale = accounts.some((a) => a.stale);
+  const categoryOf = (group: Pick<Group, "modelCategories">, id: string) =>
+    group.modelCategories &&
+    Object.prototype.hasOwnProperty.call(group.modelCategories, id)
+      ? group.modelCategories[id]
+      : modelCategory(id);
   const groups = accounts.flatMap((a) =>
     a.groups
       .filter((g) => g.targets.includes(app))
       .map((g) => ({
         ...g,
+        models:
+          g.modelTargets && Object.keys(g.modelTargets).length
+            ? g.models.filter((id) => g.modelTargets?.[id]?.includes(app))
+            : g.models,
         accountId: a.id,
         account: a.label,
         value: `${a.id}:${g.id}`,
@@ -335,12 +352,12 @@ function ConnectionWizard({
   );
   const unknownGroupCount = groups.filter((g) => !g.models.length).length;
   const visible = groups.filter(
-    (g) => !category || g.models.some((m) => modelCategory(m) === category),
+    (g) => !category || g.models.some((m) => categoryOf(g, m) === category),
   );
   const selectedGroup = groups.find((g) => g.value === selected);
   const visibleModels =
     prepared?.models.filter(
-      (m) => !category || modelCategory(m) === category,
+      (m) => !category || categoryOf(prepared!, m) === category,
     ) ?? [];
   const run = async (label: string, work: () => Promise<void>) => {
     setBusy(label);
@@ -357,7 +374,16 @@ function ConnectionWizard({
     setSelected("");
     setPrepared(null);
     setModel("");
-    setAccounts(await invoke<Account[]>("soloapi_catalog"));
+    const next = await invoke<Account[]>("soloapi_catalog");
+    setAccounts(next);
+    if (
+      category &&
+      next[0]?.categories?.length &&
+      !next[0].categories.some((c) => c.id === category)
+    ) {
+      setCategory("");
+      setError("原模型分类已调整，目录已刷新，请重新选择分组。");
+    }
     window.dispatchEvent(new Event("soloapi-account-updated"));
   };
   useEffect(() => {
@@ -382,6 +408,7 @@ function ConnectionWizard({
   }, [app]);
   const selectGroup = (value: string) =>
     void run("正在读取所选分组模型", async () => {
+      if (stale) throw "当前显示的是缓存目录，请联网刷新后配置";
       const previousModel = value === selected ? model : "";
       setSelected(value);
       setPrepared(null);
@@ -394,7 +421,7 @@ function ConnectionWizard({
         groupId: g.id,
       });
       const choices = result.models.filter(
-        (m) => !category || modelCategory(m) === category,
+        (m) => !category || categoryOf(result, m) === category,
       );
       setAccounts((rows) =>
         rows.map((a) =>
@@ -402,15 +429,24 @@ function ConnectionWizard({
             ? a
             : {
                 ...a,
+                categories: result.categories?.length
+                  ? result.categories
+                  : a.categories,
                 groups: a.groups.map((item) =>
-                  item.id === g.id ? { ...item, models: result.models } : item,
+                  item.id === g.id
+                    ? {
+                        ...item,
+                        models: result.models,
+                        modelCategories: result.modelCategories,
+                      }
+                    : item,
                 ),
               },
         ),
       );
       if (category && !choices.length) {
         setSelected("");
-        const name = groupCategories.find((c) => c.id === category)?.name;
+        const name = categories.find((c) => c.id === category)?.name;
         throw "该分组当前没有 " + name + " 模型，已更新列表，请重新选择分组。";
       }
       setPrepared(result);
@@ -437,6 +473,11 @@ function ConnectionWizard({
         groupId: selectedGroup.id,
       });
       setPrepared(latest);
+      if (category && categoryOf(latest, model) !== category) {
+        setPrepared(null);
+        setModel("");
+        throw "模型分类已更新，请刷新后重新选择；现有配置未修改";
+      }
       if (!latest.models.includes(model)) {
         setModel(latest.model || latest.models[0] || "");
         throw "模型目录已更新，所选模型已不可用，请核对新模型后重试；现有配置未修改";
@@ -598,9 +639,9 @@ function ConnectionWizard({
               全部可用分组
             </Button>
             <div className="solo-categories" aria-label="模型大类">
-              {groupCategories.map((c) => {
+              {categories.map((c) => {
                 const count = groups.filter((g) =>
-                  g.models.some((m) => modelCategory(m) === c.id),
+                  g.models.some((m) => categoryOf(g, m) === c.id),
                 ).length;
                 return (
                   <button
@@ -638,7 +679,7 @@ function ConnectionWizard({
                 <select
                   aria-label="小分组"
                   value={selected}
-                  disabled={!!busy || !visible.length}
+                  disabled={!!busy || stale || !visible.length}
                   onChange={(e) => selectGroup(e.target.value)}
                 >
                   <option value="">选择分组</option>
@@ -715,7 +756,12 @@ function ConnectionWizard({
             )}
             <Button
               disabled={
-                !!busy || !ready?.canConfigure || !token || !prepared || !model
+                !!busy ||
+                stale ||
+                !ready?.canConfigure ||
+                !token ||
+                !prepared ||
+                !model
               }
               onClick={apply}
             >

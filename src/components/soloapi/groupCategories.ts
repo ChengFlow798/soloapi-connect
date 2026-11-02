@@ -9,6 +9,7 @@ export const groupCategories = [
     name: "Gemini / Grok",
     description: "Gemini 与 Grok 文本模型",
   },
+  { id: "unknown", name: "待分类", description: "尚未确认模型家族" },
 ] as const;
 export type GroupCategory = (typeof groupCategories)[number]["id"];
 
@@ -52,7 +53,7 @@ export function modelCategory(
     return "claude";
   if (tier?.appId === "gemini" || tier?.appId === "grokbuild")
     return "gemini-grok";
-  return "gpt";
+  return "unknown";
 }
 
 export function tierModels(tier: TierInfo): string[] {

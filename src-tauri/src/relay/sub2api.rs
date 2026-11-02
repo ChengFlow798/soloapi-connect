@@ -889,6 +889,74 @@ impl Client {
         Ok(result)
     }
 
+    /// Dedicated user-scoped directory. Only an absent collection endpoint
+    /// allows legacy fallback; denied/invalid/failed responses never do.
+    pub async fn connect_catalog(
+        &self,
+        group_id: Option<i64>,
+    ) -> Result<Option<crate::soloapi::online_catalog::Catalog>, AppError> {
+        let mut request = self
+            .http
+            .get(self.url("/connect/catalog"))
+            .bearer_auth(&self.token)
+            .timeout(std::time::Duration::from_secs(25));
+        if let Some(group_id) = group_id {
+            request = request.query(&[("group_id", group_id)]);
+        }
+        let browser_request = request.try_clone().and_then(|r| r.build().ok());
+        let mut response = request.send().await.map_err(|e| {
+            AppError::Config(format!("读取接入目录失败: {}", describe_send_error(&e)))
+        })?;
+        let mut status = response.status();
+        if group_id.is_none() && status == reqwest::StatusCode::NOT_FOUND {
+            return Ok(None);
+        }
+        let mut bytes = Vec::new();
+        while let Some(chunk) = response
+            .chunk()
+            .await
+            .map_err(|_| AppError::Config("读取接入目录失败".into()))?
+        {
+            if bytes.len() + chunk.len() > 2 * 1024 * 1024 {
+                return Err(AppError::Config("接入目录超过大小限制".into()));
+            }
+            bytes.extend_from_slice(&chunk);
+        }
+        if std::str::from_utf8(&bytes).is_ok_and(|body| is_bot_blocked(status, body)) {
+            if let (Some(fallback), Some(request)) = (&self.browser_fallback, browser_request) {
+                let bridge = fallback(request).await?;
+                if bridge.status < 0 || bridge.body.len() > 2 * 1024 * 1024 {
+                    return Err(AppError::Config("浏览器读取目录失败，请重试".into()));
+                }
+                status = reqwest::StatusCode::from_u16(bridge.status as u16)
+                    .map_err(|_| AppError::Config("目录响应状态无效".into()))?;
+                bytes = bridge.body.into_bytes();
+                if group_id.is_none() && status == reqwest::StatusCode::NOT_FOUND {
+                    return Ok(None);
+                }
+            }
+        }
+        let body =
+            std::str::from_utf8(&bytes).map_err(|_| AppError::Config("接入目录编码无效".into()))?;
+        if status == reqwest::StatusCode::UNAUTHORIZED {
+            return Err(classify_401(body, "读取接入目录"));
+        }
+        if !status.is_success() {
+            return Err(AppError::HttpStatus {
+                status: status.as_u16(),
+                body: "读取接入目录失败，请检查权限或稍后重试".into(),
+            });
+        }
+        let envelope: Envelope<crate::soloapi::online_catalog::Catalog> =
+            serde_json::from_str(body)
+                .map_err(|_| AppError::Config("接入目录响应格式无效".into()))?;
+        let catalog = envelope
+            .into_optional_data("读取接入目录")?
+            .ok_or_else(|| AppError::Config("接入目录响应为空".into()))?;
+        catalog.validate()?;
+        Ok(Some(catalog))
+    }
+
     /// 拉当前用户的全部 API Key（分页迭代到取完）。
     ///
     /// `page_size` 上限 1000，超限**静默回落 20**（不报错），所以取 100 这个稳妥值。
@@ -2170,6 +2238,30 @@ mod tests {
             "代拉的必须是同一份请求（带 Authorization），不是重拼的裸请求"
         );
         assert!(seen[0].url().path().ends_with("/user/profile"));
+    }
+
+    #[tokio::test]
+    async fn soloapi_catalog_browser_replay_preserves_authorization_and_group_scope() {
+        let origin = spawn_bot_blocking_site().await;
+        let (fallback, seen) = recording_fallback(bridge_response(
+            200,
+            r#"{"code":0,"data":{"schema_version":1,"revision":"r","policy_revision":1,"categories":[{"id":"unknown","label":"Unclassified"}],"groups":[]}}"#,
+        ));
+        let result = Client::new(&origin, "fixture-token", Some(7), None, None)
+            .unwrap()
+            .with_browser_fallback(fallback)
+            .connect_catalog(Some(7))
+            .await
+            .unwrap();
+        assert!(result.is_some());
+        let seen = seen.lock().unwrap();
+        assert_eq!(seen.len(), 1);
+        assert_eq!(
+            seen[0].headers()[reqwest::header::AUTHORIZATION],
+            "Bearer fixture-token"
+        );
+        assert_eq!(seen[0].url().path(), "/api/v1/connect/catalog");
+        assert_eq!(seen[0].url().query(), Some("group_id=7"));
     }
 
     /// 没装钩子的 client（充值、模型验证等绝大多数调用点）行为不变：403 原样上抛。

@@ -7,6 +7,9 @@ import {
 } from "./groupCategories";
 
 describe("SoloAPI model categories", () => {
+  it("does not guess GPT for unknown model aliases", () => {
+    expect(modelCategory("company-private-alias")).toBe("unknown");
+  });
   it("recognizes namespaced Claude routes supported by Desktop", () => {
     expect(modelCategory("anthropic/claude-sonnet-4-6")).toBe("claude");
     expect(modelCategory("ANTHROPIC/CLAUDE-OPUS-4-8[1M]")).toBe("claude");

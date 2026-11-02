@@ -152,6 +152,138 @@ async function select(category = "GPT", value = "1:21") {
 }
 
 describe("速算通 saved connections and on-demand provisioning", () => {
+  it("reclassifies an alias in the open wizard after an online refresh", async () => {
+    const online = (id: string) => [
+      {
+        id: 1,
+        label: "用户 A",
+        categories: [
+          { id: "unknown", label: "待分类" },
+          { id: "claude", label: "Claude" },
+        ],
+        groups: [
+          {
+            ...group,
+            models: ["company-alias"],
+            modelCategories: { "company-alias": id },
+          },
+        ],
+      },
+    ];
+    catalog = online("unknown");
+    await enter("Claude Code 命令行版");
+    const categoryButton = () =>
+      within(screen.getByLabelText("模型大类")).getByRole("button", {
+        name: /^Claude/,
+      });
+    expect(categoryButton()).toBeDisabled();
+    catalog = online("claude");
+    fireEvent.click(screen.getByRole("button", { name: "刷新分组" }));
+    await waitFor(() => expect(categoryButton()).toBeEnabled());
+    expect(calls("soloapi_prepare_group")).toHaveLength(0);
+    expect(calls("soloapi_connect_client")).toHaveLength(0);
+  });
+  it("clears a removed custom category without selecting a different model", async () => {
+    catalog = [
+      {
+        id: 1,
+        label: "用户 A",
+        categories: [{ id: "custom", label: "自定义" }],
+        groups: [
+          {
+            ...group,
+            modelCategories: { "gpt-one": "custom", "gpt-two": "custom" },
+          },
+        ],
+      },
+    ];
+    await enter();
+    fireEvent.click(
+      within(screen.getByLabelText("模型大类")).getByRole("button", {
+        name: /^自定义/,
+      }),
+    );
+    catalog = [
+      {
+        id: 1,
+        label: "用户 A",
+        categories: [{ id: "gpt", label: "GPT" }],
+        groups: [group],
+      },
+    ];
+    fireEvent.click(screen.getByRole("button", { name: "刷新分组" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "原模型分类已调整",
+    );
+    expect(
+      screen.getByRole("button", { name: "全部可用分组" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(calls("soloapi_connect_client")).toHaveLength(0);
+  });
+  it("uses online category metadata for opaque aliases and filters models by target", async () => {
+    catalog = [
+      {
+        id: 1,
+        label: "用户 A",
+        revision: "online-v1",
+        categories: [
+          { id: "custom-claude", label: "精选 Claude" },
+          { id: "gpt", label: "GPT" },
+        ],
+        groups: [
+          {
+            ...group,
+            models: ["company-main", "gpt-test"],
+            modelCategories: {
+              "company-main": "custom-claude",
+              "gpt-test": "gpt",
+            },
+            modelTargets: { "company-main": ["claude"], "gpt-test": ["codex"] },
+          },
+        ],
+        error: null,
+      },
+    ];
+    nextPrepared = {
+      ...prepared,
+      sourceApp: "claude",
+      models: ["company-main"],
+      model: "company-main",
+      modelCategories: { "company-main": "custom-claude" },
+    } as typeof prepared;
+    await enter("Claude Code 命令行版");
+    fireEvent.click(
+      within(screen.getByLabelText("模型大类")).getByRole("button", {
+        name: /精选 Claude/,
+      }),
+    );
+    fireEvent.change(screen.getByLabelText("小分组"), {
+      target: { value: "1:21" },
+    });
+    await screen.findByRole("option", { name: "company-main" });
+    expect(
+      screen.queryByRole("option", { name: "gpt-test" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByLabelText("模型")).toHaveValue("company-main");
+  });
+  it("keeps cached online catalogs read-only", async () => {
+    catalog = [
+      {
+        id: 1,
+        label: "用户 A",
+        groups: [group],
+        stale: true,
+        error: "缓存目录仅供查看",
+      },
+    ];
+    await enter();
+    expect(screen.getByLabelText("小分组")).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("小分组"), {
+      target: { value: "1:21" },
+    });
+    expect(calls("soloapi_prepare_group")).toHaveLength(0);
+    expect(screen.getByRole("button", { name: /配置并打开/ })).toBeDisabled();
+  });
   it("keeps unclassified and GPT-only groups outside the Claude category", async () => {
     catalog = [
       {

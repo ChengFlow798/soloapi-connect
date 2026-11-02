@@ -1,4 +1,5 @@
 //! Read-only account catalogs and explicit, single-group key preparation.
+use super::online_catalog;
 use crate::{
     app_config::AppType,
     error::AppError,
@@ -7,6 +8,7 @@ use crate::{
     store::AppState,
 };
 use serde::Serialize;
+use std::collections::BTreeMap;
 use tauri::Manager;
 
 pub(super) const SITE: &str = "https://api.soloapi.cc";
@@ -51,6 +53,9 @@ pub struct CatalogGroup {
     pub rate_multiplier: f64,
     pub models: Vec<String>,
     pub targets: Vec<String>,
+    pub model_categories: BTreeMap<String, String>,
+    pub model_targets: BTreeMap<String, Vec<String>>,
+    pub issues: Vec<String>,
 }
 
 #[derive(Serialize)]
@@ -60,6 +65,9 @@ pub struct CatalogAccount {
     pub label: String,
     pub groups: Vec<CatalogGroup>,
     pub error: Option<String>,
+    pub categories: Vec<online_catalog::Category>,
+    pub revision: Option<String>,
+    pub stale: bool,
 }
 
 #[derive(Serialize)]
@@ -70,6 +78,77 @@ pub struct PreparedGroup {
     pub models: Vec<String>,
     pub model: String,
     pub key_created: bool,
+    pub model_categories: BTreeMap<String, String>,
+    pub categories: Vec<online_catalog::Category>,
+}
+
+fn online_row(
+    account: &creds::RelayAccount,
+    doc: &online_catalog::Catalog,
+    stale: bool,
+) -> CatalogAccount {
+    let groups = doc
+        .groups
+        .iter()
+        .filter(|g| g.rate_multiplier < 10.0)
+        .map(|g| {
+            let model_targets = g
+                .models
+                .iter()
+                .map(|m| {
+                    let accepted = m
+                        .targets
+                        .iter()
+                        .filter(|t| {
+                            targets(&g.platform).contains(t)
+                                && !target_models(t, std::slice::from_ref(&m.id)).is_empty()
+                        })
+                        .cloned()
+                        .collect::<Vec<_>>();
+                    (m.id.clone(), accepted)
+                })
+                .collect::<BTreeMap<_, _>>();
+            let models = g
+                .models
+                .iter()
+                .filter(|m| !model_targets[&m.id].is_empty())
+                .map(|m| m.id.clone())
+                .collect();
+            let targets = model_targets
+                .values()
+                .flatten()
+                .cloned()
+                .collect::<std::collections::BTreeSet<_>>()
+                .into_iter()
+                .collect();
+            CatalogGroup {
+                id: g.id,
+                name: g.name.clone(),
+                platform: g.platform.clone(),
+                rate_multiplier: g.rate_multiplier,
+                models,
+                targets,
+                model_categories: g.categories(),
+                model_targets,
+                issues: g.issues.clone(),
+            }
+        })
+        .collect();
+    CatalogAccount {
+        id: account.id,
+        label: account.account_label.clone(),
+        groups,
+        error: if stale {
+            Some("在线目录暂时无法读取，显示上次数据供查看；请联网刷新后配置".into())
+        } else if doc.groups.iter().any(|g| g.status == "unavailable") {
+            Some("部分分组的模型目录暂时无法读取，请刷新；已有配置保留".into())
+        } else {
+            None
+        },
+        categories: doc.categories.clone(),
+        revision: Some(doc.revision.clone()),
+        stale,
+    }
 }
 
 pub(super) fn client(account: &creds::RelayAccount) -> Result<sub2api::Client, AppError> {
@@ -177,26 +256,43 @@ pub async fn soloapi_catalog(app_handle: tauri::AppHandle) -> Result<Vec<Catalog
     };
     let mut rows = Vec::new();
     for account in official_accounts(accounts) {
-        let result = crate::commands::relay_read_with_refresh_retry(
-            &app_handle,
-            account.id,
-            |a| async move {
-                let c = client(&a)?;
+        let browser_fallback = crate::commands::browser_api_fallback(&app_handle);
+        let result = crate::commands::relay_read_with_refresh_retry(&app_handle, account.id, |a| {
+            let browser_fallback = browser_fallback.clone();
+            async move {
+                let c = client(&a)?.with_browser_fallback(browser_fallback);
+                if let Some(doc) = c.connect_catalog(None).await? {
+                    return Ok((
+                        Some(doc),
+                        vec![],
+                        std::collections::HashMap::new(),
+                        std::collections::HashMap::new(),
+                    ));
+                }
                 let groups = c.list_groups().await?;
                 let rates = c.user_group_rates().await.unwrap_or_default();
                 let hints = c.group_model_hints().await.unwrap_or_default();
-                Ok((groups, rates, hints))
-            },
-        )
+                Ok((None, groups, rates, hints))
+            }
+        })
         .await;
+        ensure_current_account(&app_handle.state::<AppState>(), account.id)?;
         let mut row = CatalogAccount {
             id: account.id,
             label: account.account_label.clone(),
             groups: vec![],
             error: None,
+            categories: vec![],
+            revision: None,
+            stale: false,
         };
         match result {
-            Ok((groups, rates, hints)) => {
+            Ok((Some(doc), _, _, _)) => {
+                online_catalog::save(&app_handle.state::<AppState>(), &account, &doc)?;
+                rows.push(online_row(&account, &doc, false));
+                continue;
+            }
+            Ok((None, groups, rates, hints)) => {
                 let state = app_handle.state::<AppState>();
                 row.groups = groups
                     .into_iter()
@@ -223,11 +319,21 @@ pub async fn soloapi_catalog(app_handle: tauri::AppHandle) -> Result<Vec<Catalog
                             models,
                             platform: g.platform,
                             rate_multiplier: rates.get(&g.id).copied().unwrap_or(g.rate_multiplier),
+                            model_categories: BTreeMap::new(),
+                            model_targets: BTreeMap::new(),
+                            issues: vec![],
                         })
                     })
                     .collect();
             }
-            Err(e) => row.error = Some(e.to_string()),
+            Err(e) => {
+                if let Some(doc) = online_catalog::cached(&app_handle.state::<AppState>(), &account)
+                {
+                    rows.push(online_row(&account, &doc, true));
+                    continue;
+                }
+                row.error = Some(e.to_string());
+            }
         }
         rows.push(row);
     }
@@ -258,10 +364,42 @@ pub async fn soloapi_prepare_group(
     let c = client(&account)
         .map_err(|e| e.to_string())?
         .with_browser_fallback(crate::commands::browser_api_fallback(&app_handle));
-    let (group, source, key, created, models) =
+    let online_all = c.connect_catalog(None).await.map_err(|e| e.to_string())?;
+    let online = if online_all.is_some() {
+        c.connect_catalog(Some(group_id))
+            .await
+            .map_err(|e| e.to_string())?
+    } else {
+        None
+    };
+    let online_group = online
+        .as_ref()
+        .map(|doc| {
+            doc.groups
+                .iter()
+                .find(|g| g.id == group_id)
+                .ok_or("当前账号已无此分组权限，请刷新目录")
+        })
+        .transpose()?;
+    if let Some(g) = online_group {
+        if g.status != "ready" || g.for_target(&app).is_empty() {
+            return Err("该分组当前没有此客户端已确认可用的模型，请刷新或选择其他分组".into());
+        }
+    }
+    let (group, source, key, created, mut models) =
         prepare_remote(&c, account.account_id, group_id, &app).await?;
+    if let Some(g) = online_group {
+        if g.platform != group.platform {
+            return Err("分组协议已变化，请重新读取目录".into());
+        }
+        let accepted = g.for_target(&app);
+        models.retain(|id| accepted.contains(id));
+        if models.is_empty() {
+            return Err("实时模型列表与接入目录已变化，请刷新后重新选择".into());
+        }
+    }
     ensure_current_account(&app_handle.state::<AppState>(), relay_id)?;
-    persist_prepared(
+    let mut prepared = persist_prepared(
         &app_handle.state::<AppState>(),
         &account,
         group,
@@ -269,7 +407,24 @@ pub async fn soloapi_prepare_group(
         key,
         created,
         models,
-    )
+    )?;
+    if let Some(doc) = online.as_ref() {
+        if let Some(g) = online_group {
+            prepared.model_categories = g.categories();
+            prepared.categories = doc.categories.clone();
+            if let Some(id) = g
+                .recommended
+                .get(&app)
+                .filter(|id| prepared.models.contains(id))
+            {
+                prepared.model = id.clone();
+            }
+        }
+        if let Some(all) = online_all.as_ref() {
+            online_catalog::save(&app_handle.state::<AppState>(), &account, all)?;
+        }
+    }
+    Ok(prepared)
 }
 
 fn ensure_current_account(state: &AppState, id: i64) -> Result<(), String> {
@@ -438,6 +593,8 @@ fn persist_prepared(
         models,
         model,
         key_created: created,
+        model_categories: BTreeMap::new(),
+        categories: vec![],
     })
 }
 

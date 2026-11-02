@@ -13,6 +13,7 @@ mod desktop;
 mod desktop_formats;
 mod launch;
 mod model_sync;
+pub(crate) mod online_catalog;
 mod paths;
 mod updater;
 mod wallet;
