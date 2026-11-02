@@ -1,5 +1,7 @@
 # 备用机接手任务
 
+本轮最新任务：切换到 `codex/in-app-updates-20261102`，先按 HANDOFF.md 顶部与 docs/APP-UPDATES.md 验收软件内更新。普通 Windows 桌面覆盖安装一次 0.2.4-rc.1 基础版，再在助手里测试“暂不更新 → 重开再次提醒 → 立即更新到 0.2.4-rc.2”。升级前后核对账号、接入记录、备份和目标客户端配置；不要终止承载当前对话的 Codex。测试完成将脱敏结果提交到独立测试分支回传。以下保留上一轮接入任务供补测。
+
 本项目当前仓库为 https://github.com/ChengFlow798/soloapi-connect，使用用户指定的 ChengFlow798 账号访问。2026-10-29 已完成仓库转移并核验 owner、私有状态与测试附件。若从旧账号地址克隆，保留本地工作并更新本仓 origin；不要要求用户改登录 icejyzy0430。
 
 请在这台备用 Windows 电脑上测试本仓的速算通 / SoloAPI Connect 0.2.3-rc.1 候选。先读 AGENTS.md、HANDOFF.md、GETTING_STARTED.md、docs/RELEASE-TEST-0.2.3.md 和 docs/test-reports/2026-10-29-single-account-0.2.3.md。TEST_PLAN.md 和 docs/BASELINE.md 供历史范围对照。

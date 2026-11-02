@@ -1,5 +1,19 @@
 # 两台 agent 的当前交接
 
+## 最新任务：软件内更新（2026-11-02）
+
+当前分支 `codex/in-app-updates-20261102`。更新通道已经上线，基础版源码 `c05e14a`，升级版运行时代码 `1df96dd`；后续提交补充测试类型修正、构建脚本与交接证据。
+
+1. 测试机先从普通 Windows 桌面覆盖安装一次 [0.2.4-rc.1 更新基础版](https://susuantoken.com/downloads/connect/releases/0.2.4-rc.1/SusuanToken-0.2.4-rc.1-windows-x64-setup.exe)。SHA256：`4514b699e976b1d169cd5df9c00cf0fa282bcfbd9e8a8dd3b4f8496e0cde0177`。不要卸载清理已有账号、接入记录或备份。
+2. 启动后应发现 0.2.4-rc.2。先点“暂不更新”，确认右上角仍有新版本入口；关闭整个助手并重开，应再次提示。
+3. 点“立即更新”，核对下载进度、安装后重开、右上角版本为 0.2.4-rc.2、手动检查显示当前最新，以及账号/接入/备份保留。升级包 SHA256：`78901039dd08b665f9637f53618192ec7ccf7d58dead33215707c953a7b7e797`。
+4. 主电脑已完成 30 项前端、75 项接入原生、7 项更新服务回归、两个尺寸的实际浏览器界面检查、两版标准 Release/NSIS 和更新签名校验；还用 Tauri 更新器读取真实公网清单、下载并验签、确认篡改拒绝。主电脑没有执行真实安装替换，不能把这些结果写成测试机升级已经通过。
+5. 详细说明与证据见 [软件内更新](docs/APP-UPDATES.md) 和 [本轮报告](docs/test-reports/2026-11-02-in-app-updates.md)。接入功能尚未完成的验收仍按 [0.2.3 清单](docs/RELEASE-TEST-0.2.3.md) 继续；WorkBuddy 5.9.x 仍未适配，两个 Claude 已获用户许可选择账号内可用 Claude 分组。
+
+源码和版本记录仍在私有 GitHub 仓库；软件检查/下载更新通过官网公开静态通道，不需要 GitHub 登录。网站原默认下载保持 0.2.0，本轮未把候选版切为全量正式下载。
+
+## 0.2.3 接入候选交接记录（历史基线）
+
 更新日期：2026-10-29。主电脑已整合 pc-a 分支最新提交 `08cbae6`，当前候选为 0.2.3-rc.1，主要补齐单账号、Claude 协议权限门禁与检测提示恢复。源码提交 `1666a414a6b6633e9b9163352cc429f25a1d9bf9`，交接文档提交可以更晚。备用机继续按 [0.2.3 验收清单](docs/RELEASE-TEST-0.2.3.md) 验收。022 的 WorkBuddy 5.8.3 / DSH 闭环记录保留，不能扩大为本版五客户端全部通过。
 
 2026-10-29 用户指定后续使用 ChengFlow798 账号，已接收仓库转移。GitHub 核验 owner 为 ChengFlow798，仓库 ID 1427864401 保持不变，账号有 ADMIN 权限，仓库仍为私有，GitHub Actions 仍禁用。两份历史 Release 的六个附件 ID、大小和摘要均保留，冻结分支与标签未改变。主电脑 origin 已更新为下方地址；备用机也更新本仓 origin，后续访问和终端认证均使用 ChengFlow798。此前离线包中的旧地址属于历史快照，接手后按本文件当前地址更新。[GitHub 仓库转移说明](https://docs.github.com/en/repositories/creating-and-managing-repositories/transferring-a-repository)。

@@ -1,8 +1,10 @@
-# 速算通 0.2.3-rc.1（Windows 发布候选）
+# 速算通 0.2.4（Windows 更新功能候选）
 
 本仓为速算通（原 SoloAPI Connect）独立私有客户端仓库，用于主电脑开发、备用机测试与代码同步。
 
-最新候选为 [0.2.3-rc.1](https://github.com/ChengFlow798/soloapi-connect/releases/tag/v0.2.3-rc.1)，源码分支 `codex/release-single-account-20261029`。已整合备用机 `08cbae6` 的报告和登录提示修复，新增单账号登录、更换/退出、旧多账号收敛、Claude 协议权限过滤及检测错误恢复。使用 [HANDOFF.md](HANDOFF.md) 接手，[本轮验收清单](docs/RELEASE-TEST-0.2.3.md) 定义剩余实机门槛。WorkBuddy 5.9.x 尚未适配；本版并未获得五客户端完整实机通过结论。
+更新功能见 [软件内更新](docs/APP-UPDATES.md)：0.2.4-rc.1 基础版启用启动检查和右上角更新入口，0.2.4-rc.2 用于验证真实下载、验签、安装与重开。旧版需要先覆盖安装一次基础版；以后从软件内更新。源码在 `codex/in-app-updates-20261102`，测试通道独立于网站现有默认下载。
+
+前一候选 [0.2.3-rc.1](https://github.com/ChengFlow798/soloapi-connect/releases/tag/v0.2.3-rc.1) 已整合备用机 `08cbae6` 的报告和登录提示修复，新增单账号登录、更换/退出、旧多账号收敛、Claude 协议权限过滤及检测错误恢复。使用 [HANDOFF.md](HANDOFF.md) 接手，[接入验收清单](docs/RELEASE-TEST-0.2.3.md) 中尚未完成的实机门槛继续适用。WorkBuddy 5.9.x 尚未适配；本版并未获得五客户端完整实机通过结论。
 
 历史 0.2.1 使用 [`codex/launch-model-sync-20261028` 测试分支](https://github.com/ChengFlow798/soloapi-connect/tree/codex/launch-model-sync-20261028)和 [0.2.1 预发布附件](https://github.com/ChengFlow798/soloapi-connect/releases/tag/v0.2.1-test.20261028)。2026-10-29 已按用户指定完成向 ChengFlow798 的仓库转移，保持私有，提交历史与测试附件已核验保留。当前候选未合入 main，也没有替换网站正式下载。
 

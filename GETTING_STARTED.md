@@ -1,5 +1,7 @@
 # 两台 Windows 电脑同步与测试
 
+**2026-11-02 更新功能候选：**先读 [HANDOFF.md](HANDOFF.md) 顶部。只测试升级时可直接下载官网的 [0.2.4-rc.1 基础版](https://susuantoken.com/downloads/connect/releases/0.2.4-rc.1/SusuanToken-0.2.4-rc.1-windows-x64-setup.exe)，覆盖安装后从软件内更新到 0.2.4-rc.2，无需为下载配置 GitHub。源码接手使用 `codex/in-app-updates-20261102`；更新签名、发布机和测试机构建区别见 [APP-UPDATES.md](docs/APP-UPDATES.md)。下方 0.2.3 下载说明保留为历史候选操作。
+
 当前私有仓库：https://github.com/ChengFlow798/soloapi-connect
 
 2026-10-29 已完成仓库转移，GitHub owner 已核实为 ChengFlow798，源码历史和测试附件保留。此前仓库属于 icejyzy0430，ChengFlow798 未获授权时访问私有仓库会返回 404。两台电脑后续使用当前地址与 ChengFlow798 账号；已有源码只需更新本仓 origin，无需删除重建。

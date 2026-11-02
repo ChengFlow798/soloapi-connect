@@ -8,6 +8,8 @@
 
 0.2.3-rc.1 及更早版本没有更新地址和页面入口，无法自行获得此功能。测试机先手动安装带更新功能的 0.2.4-rc.1 基础版，然后通过软件内的更新提示升到真实的 0.2.4-rc.2。两个包功能相同，版本不同，用来验证首次更新链路。以后通过同一签名密钥发布更高版本即可。
 
+基础版请从普通 Windows 桌面双击安装，或使用备用机已经验收的宿主外安装方式。pc-a 曾发现商店版 Codex 的子进程安装会落入其私有虚拟目录；不能仅凭该宿主内文件存在就判定普通用户安装成功。之后从正常安装的助手内发起更新。
+
 当前更新通道为测试通道：`https://susuantoken.com/downloads/connect/beta/latest.json`。安装包位于同源的 `/downloads/connect/releases/<version>/`。源码仓库保持私有，客户端无需 GitHub 凭据、用户 Key 或管理员权限读取清单。
 
 ## 发布步骤
@@ -21,6 +23,8 @@
 7. 备用机用真实基础版点击更新，核对新版版本号、登录、接入记录、目标客户端文件和备份。主电脑的 UI / 下载 / 验签测试不能替代这一步。
 
 更新签名与 Windows Authenticode 代码签名是两件事。本流程启用 Tauri 强制更新验签；没有配置 Windows 代码签名证书时，不将安装包标为已获可信发布者签名。密钥丢失将影响已安装客户端的后续更新，发布机应通过已有安全备份方式保管。
+
+发布机的 `scripts/build-windows.ps1` 会自动使用 `%USERPROFILE%/.soloapi-connect-release/updater.key`，或使用调用方已设置的签名环境。备用机需要改代码后本地试装时，可以使用 `-LocalUnsignedInstaller`，这种包不能放进更新通道；不为此传递发布私钥。
 
 依据：[Tauri 官方更新插件文档](https://v2.tauri.app/plugin/updater/)。
 

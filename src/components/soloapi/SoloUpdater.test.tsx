@@ -51,7 +51,7 @@ describe("SoloAPI application updater", () => {
     ).toBe(false);
     expect(screen.queryByText("跳过此版本")).not.toBeInTheDocument();
     fireEvent.click(
-      screen.getByRole("button", { name: "暂不更新", exact: true }),
+      screen.getByRole("button", { name: "暂不更新" }),
     );
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
@@ -105,7 +105,7 @@ describe("SoloAPI application updater", () => {
       }),
     );
     expect(
-      within(dialog).getByRole("button", { name: "暂不更新", exact: true }),
+      within(dialog).getByRole("button", { name: "暂不更新" }),
     ).toBeDisabled();
     await act(async () => {
       mocks.listeners.get("soloapi-update-progress")?.({

@@ -1,0 +1,57 @@
+{
+  "bootstrap": {
+    "version": "0.2.4-rc.1",
+    "sourceCommit": "c05e14a1e9e4c435f434ae45b80fd27d8f495e1d",
+    "installerSha256": "4514b699e976b1d169cd5df9c00cf0fa282bcfbd9e8a8dd3b4f8496e0cde0177",
+    "installerBytes": 8340957,
+    "updaterSignature": "PASS",
+    "tamperRejection": "PASS",
+    "authenticode": "NotSigned",
+    "unchangedInputs": 1085,
+    "nativeInstall": "NOT_RUN on main PC"
+  },
+  "upgrade": {
+    "version": "0.2.4-rc.2",
+    "runtimeSourceCommit": "1df96dd8661805ccb3e0a6e047d9687ad7b7f223",
+    "installerSha256": "78901039dd08b665f9637f53618192ec7ccf7d58dead33215707c953a7b7e797",
+    "installerBytes": 8338962,
+    "updaterSignature": "PASS",
+    "tamperRejection": "PASS",
+    "authenticode": "NotSigned",
+    "unchangedBuildInputs": 1084,
+    "testOnlyTypingCorrection": [
+      "src/components/soloapi/SoloUpdater.test.tsx"
+    ],
+    "nativeInstall": "NOT_RUN on main PC"
+  },
+  "public": {
+    "feedVersion": "0.2.4-rc.2",
+    "feedCacheControl": "no-store, must-revalidate, no-cache",
+    "feedCloudflareCache": "DYNAMIC",
+    "downloads": [
+      {
+        "version": "0.2.4-rc.1",
+        "url": "https://susuantoken.com/downloads/connect/releases/0.2.4-rc.1/SusuanToken-0.2.4-rc.1-windows-x64-setup.exe",
+        "sha256": "4514b699e976b1d169cd5df9c00cf0fa282bcfbd9e8a8dd3b4f8496e0cde0177",
+        "match": true
+      },
+      {
+        "version": "0.2.4-rc.2",
+        "url": "https://susuantoken.com/downloads/connect/releases/0.2.4-rc.2/SusuanToken-0.2.4-rc.2-windows-x64-setup.exe",
+        "sha256": "78901039dd08b665f9637f53618192ec7ccf7d58dead33215707c953a7b7e797",
+        "match": true
+      }
+    ],
+    "defaultWebsiteDownloadVersion": "0.2.0"
+  },
+  "deployment": {
+    "status": "published",
+    "version": "0.2.4-rc.2",
+    "backup": "/opt/soloapi-backups/20261102-032330-connect-updates-4d4e7af2",
+    "vhost_sha256": "6601fdf7f2e3cf85eb1a08e8dcc12e9d7149bc615fe6f80bd98620b21631fa8c",
+    "backend_unchanged": true,
+    "files": 7
+  },
+  "nativeUpdaterRoundTrip": "PASS; real public check/download/signature, mock runtime, installation not executed",
+  "realInstall": "NOT_RUN on main PC"
+}
