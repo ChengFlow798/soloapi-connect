@@ -1,0 +1,235 @@
+{
+  "schemaVersion": 1,
+  "testDate": "2026-11-02",
+  "machine": "test-pc-a",
+  "scope": "Windows installed-app update acceptance only",
+  "source": {
+    "repository": "ChengFlow798/soloapi-connect",
+    "handoffBranch": "codex/in-app-updates-20261102",
+    "handoffCommit": "b3444312b22e7600ca071f443d2270aa8f018231",
+    "returnBranch": "codex/test-pc-update-024-20261102",
+    "releaseTag": "v0.2.4-rc.2",
+    "bootstrapRuntimeCommit": "c05e14a1e9e4c435f434ae45b80fd27d8f495e1d",
+    "upgradeRuntimeCommit": "1df96dd8661805ccb3e0a6e047d9687ad7b7f223",
+    "applicationSourceModified": false
+  },
+  "environment": {
+    "windows": "Microsoft Windows 11 专业版",
+    "windowsVersion": "10.0.22631",
+    "architecture": "x64",
+    "physicalBackupPc": true,
+    "normalUserLaunch": true,
+    "ccSwitchTestHome": false,
+    "hostCodexStopped": false,
+    "hostCodexPreservedDuringTesting": true,
+    "installationAndFilesystemVerificationOutsideMsixHost": true,
+    "uiDriver": "Actual installed WebView2 buttons via CDP; native Tauri updater and real installer; no simulated IPC"
+  },
+  "packages": {
+    "bootstrap": {
+      "version": "0.2.4-rc.1",
+      "bytes": 8340957,
+      "installerSha256": "4514b699e976b1d169cd5df9c00cf0fa282bcfbd9e8a8dd3b4f8496e0cde0177",
+      "hashRecheckedOnTestPc": true,
+      "authenticode": "NotSigned",
+      "installedExecutableSha256": "2da0d792474da9e58475f07bcb90ffbf891ea5578837a34d4ad3ada290984d59"
+    },
+    "upgrade": {
+      "version": "0.2.4-rc.2",
+      "bytes": 8338962,
+      "publishedInstallerSha256": "78901039dd08b665f9637f53618192ec7ccf7d58dead33215707c953a7b7e797",
+      "publishedHashSource": "Release verification manifest; updater temporary installer was not independently rehashed on this PC",
+      "installedExecutableSha256": "860feae306eca4c058e47157c6c09ffd307561fa25f412f14ac2ef08abf2627f",
+      "downloadedAndInstalledByActualUpdater": true,
+      "manuallyExecutedUpgradeInstaller": false
+    }
+  },
+  "bootstrap": {
+    "previousVersion": "0.2.2-test.20261029",
+    "backupItemCount": 13,
+    "verifiedBackupFileCount": 49,
+    "installExitCode": 0
+  },
+  "checks": {
+    "initialAutomaticCheck": {
+      "status": "FAIL",
+      "networkFailureObserved": true,
+      "updatePromptVisible": false,
+      "applicationRemainedUsable": true,
+      "classification": "Transient observed check failure; cause not established"
+    },
+    "manualRetry": {
+      "status": "PASS",
+      "updatePromptVisible": true
+    },
+    "defer": {
+      "status": "PASS",
+      "dialogClosed": true,
+      "updateEntryRemainedVisible": true
+    },
+    "restartAfterDefer": {
+      "status": "PASS",
+      "automaticPromptReturned": true
+    },
+    "realUpgrade": {
+      "status": "PASS",
+      "clickedAtUtc": "2026-11-02T05:46:33.972Z",
+      "visibleDownloadAndVerificationProgress": true,
+      "extraNativeEventListenerCapturedEvents": 0,
+      "oldProcessExited": true,
+      "automaticRelaunchObserved": true,
+      "observerStartedOrKilledAssistant": false,
+      "newVersion": "0.2.4-rc.2"
+    },
+    "afterUpgradeManualCheck": {
+      "status": "PASS",
+      "currentVersionLatest": true,
+      "checkedAtUtc": "2026-11-02T05:50:07.831Z"
+    }
+  },
+  "preservation": {
+    "status": "PASS",
+    "accountCountBefore": 1,
+    "accountCountAfter": 1,
+    "accountsAndAuthorizedGroupIdsUnchanged": true,
+    "liveAuthenticatedCatalogRequestsSucceeded": true,
+    "connectionCountBefore": 3,
+    "connectionCountAfter": 3,
+    "connectionStableFieldsUnchanged": true,
+    "excludedVolatileConnectionFields": [
+      "checkedAt",
+      "running"
+    ],
+    "clientConfigs": {
+      "groups": 11,
+      "files": 12,
+      "allSha256Unchanged": true,
+      "perTarget": [
+        {
+          "name": "codex-config",
+          "fileCount": 1,
+          "allUnchanged": true
+        },
+        {
+          "name": "codex-auth",
+          "fileCount": 1,
+          "allUnchanged": true
+        },
+        {
+          "name": "codex-catalog",
+          "fileCount": 1,
+          "allUnchanged": true
+        },
+        {
+          "name": "code-settings",
+          "fileCount": 1,
+          "allUnchanged": true
+        },
+        {
+          "name": "desktop-config",
+          "fileCount": 1,
+          "allUnchanged": true
+        },
+        {
+          "name": "desktop-gateway",
+          "fileCount": 1,
+          "allUnchanged": true
+        },
+        {
+          "name": "desktop-library",
+          "fileCount": 2,
+          "allUnchanged": true
+        },
+        {
+          "name": "workbuddy-models",
+          "fileCount": 1,
+          "allUnchanged": true
+        },
+        {
+          "name": "dsh-credentials",
+          "fileCount": 1,
+          "allUnchanged": true
+        },
+        {
+          "name": "dsh-desktop",
+          "fileCount": 1,
+          "allUnchanged": true
+        },
+        {
+          "name": "dsh-web",
+          "fileCount": 1,
+          "allUnchanged": true
+        }
+      ]
+    },
+    "data": {
+      "existingFiles": 35,
+      "allPresent": true,
+      "backupFiles": 28,
+      "allBackupSha256Unchanged": true,
+      "vaultFileSha256Unchanged": false,
+      "vaultMetadataUnchanged": true,
+      "automaticUnlockUnchanged": true,
+      "onlyVaultMigrationStateCiphertextChanged": true,
+      "vaultChangeExplanation": "Startup calls complete_migration and reseals the complete marker with a fresh random nonce; no decryption or credential output performed",
+      "wholeLiveDatabaseByteComparison": "NOT_RUN; active DB/WAL/logs are mutable; actual accounts and connection records compared through app APIs"
+    }
+  },
+  "cleanup": {
+    "normalLaunchAfterCompletedAutomaticUpgrade": true,
+    "automaticRelaunchEvidenceRecordedBeforeCleanup": true,
+    "testDebugPortClosed": true,
+    "testWebviewOverridesCleared": true,
+    "installedVersion": "0.2.4-rc.2",
+    "appRunning": true,
+    "hostCodexStopped": false,
+    "oldBrandInstallationRemoved": false
+  },
+  "currentConnectionStates": [
+    {
+      "app": "codex",
+      "status": "needsModelSync",
+      "modelCount": 1
+    },
+    {
+      "app": "claude-desktop",
+      "status": "needsModelSync",
+      "modelCount": 1
+    },
+    {
+      "app": "claude",
+      "status": "unknown",
+      "modelCount": 11
+    }
+  ],
+  "limits": {
+    "fiveClientReplyAndToolsRetest": "NOT_RUN",
+    "freshPcWithoutAnyPriorData": "NOT_RUN",
+    "macOS": "NOT_RUN",
+    "tamperedPackageRejectionOnThisPc": "NOT_RUN; separate main-PC evidence exists",
+    "midDownloadDisconnectOrPowerLoss": "NOT_RUN",
+    "upgradeFailureRollback": "NOT_RUN",
+    "productionReleaseOrDefaultWebsiteDownloadChanged": false,
+    "legacyBrandResidual": "Separate SoloAPI Connect 0.1.1 uninstall entry retained; only existing 速算通 installation upgraded"
+  },
+  "privateEvidence": {
+    "directory": "test-results/update-acceptance-20261102",
+    "committedRawAccountsOrConfigs": false,
+    "files": [
+      "bootstrap-progress.json",
+      "bootstrap-result.json",
+      "rc1-startup.json",
+      "rc1-manual-check.json",
+      "defer-update.json",
+      "rc1-restart-prompt.json",
+      "inapp-update-action.json",
+      "upgrade-observer.json",
+      "rc2-automatic-reopen-ui.json",
+      "rc2-manual-check.json",
+      "semantic-preservation.json",
+      "file-preservation.json",
+      "vault-metadata-comparison.json",
+      "normal-launch-cleanup.json"
+    ]
+  }
+}
