@@ -1,0 +1,152 @@
+{
+  "schemaVersion": 1,
+  "testDate": "2026-11-03",
+  "machine": "test-pc-a",
+  "scope": "Installed v0.2.5-rc.1 Claude category/group regressions and Desktop profile path",
+  "repository": "ChengFlow798/soloapi-connect",
+  "returnBranch": "codex/test-pc-025-20261103",
+  "handoffCommit": "ffc32c699f0eb45d488669b86d9ac8675735954c",
+  "runtimeSourceCommit": "c19416b7e76c6874c5e2a434ada8147126f5fd7a",
+  "releaseTag": "v0.2.5-rc.1",
+  "installerSha256": "88fbaf82670dd5fab4efc18b954a33d1d4d2cdda4bca098017cb3e7edcefb807",
+  "installedVersion": "0.2.5-rc.1",
+  "installedExecutableSha256": "77a0f11c5ffe1fe335910297aa4832b6b115aa15043dc16575999fc865adf1ef",
+  "applicationSourceModified": false,
+  "actualInstalledUi": true,
+  "mockedIpc": false,
+  "backup": {
+    "verified": true,
+    "itemCount": 13,
+    "fileCount": 50,
+    "oldVersion": "0.2.4-rc.2"
+  },
+  "upgradeEvidence": {
+    "versionChangedFrom": "0.2.4-rc.2",
+    "versionChangedTo": "0.2.5-rc.1",
+    "completeUpdateFlow": "NOT_RUN",
+    "reason": "Version changed between backup/relaunch and runtime confirmation. This runner did not click install/update and did not record the install trigger or full installer/relaunch chain. No attribution to user or automatic behavior is made.",
+    "initialMislabelledBeforeObservationExcluded": true
+  },
+  "categoryUi": [
+    {
+      "app": "claude-desktop",
+      "allGroupCount": 6,
+      "claudeGroupCount": 1,
+      "unknownGroupsIncorrectlyShown": 0,
+      "knownNonClaudeGroupsIncorrectlyShown": 0,
+      "pendingModelHintVisible": true,
+      "expectedDesktopPathVisible": true,
+      "groupNames": [
+        "⭐企业级Claude 满血cc max分组 0注入0提示词"
+      ]
+    },
+    {
+      "app": "claude",
+      "allGroupCount": 7,
+      "claudeGroupCount": 1,
+      "unknownGroupsIncorrectlyShown": 0,
+      "knownNonClaudeGroupsIncorrectlyShown": 0,
+      "pendingModelHintVisible": true,
+      "expectedDesktopPathVisible": false,
+      "groupNames": [
+        "⭐企业级Claude 满血cc max分组 0注入0提示词"
+      ]
+    }
+  ],
+  "liveSelection": [
+    {
+      "app": "claude-desktop",
+      "groupName": "⭐企业级Claude 满血cc max分组 0注入0提示词",
+      "groupId": 60,
+      "prepareSucceeded": true,
+      "modelCount": 17,
+      "allModelsClaude": true,
+      "selectedModel": "claude-opus-5",
+      "categoryStillClaude": true,
+      "configureDisabledWhileClientsRunning": true,
+      "refreshSucceeded": true,
+      "categoryStillClaudeAfterRefresh": true,
+      "groupSelectionCleared": true,
+      "modelSelectionCleared": true
+    },
+    {
+      "app": "claude",
+      "groupName": "⭐企业级Claude 满血cc max分组 0注入0提示词",
+      "groupId": 60,
+      "prepareSucceeded": true,
+      "modelCount": 17,
+      "allModelsClaude": true,
+      "selectedModel": "claude-opus-5",
+      "categoryStillClaude": true,
+      "configureDisabledWhileClientsRunning": true,
+      "refreshSucceeded": true,
+      "categoryStillClaudeAfterRefresh": true,
+      "groupSelectionCleared": true,
+      "modelSelectionCleared": true
+    }
+  ],
+  "onlineCatalog": {
+    "observedPath": "legacy fallback",
+    "revision": [
+      null
+    ],
+    "stale": [
+      false
+    ],
+    "errors": false,
+    "dynamicBackendPublishAndRefresh": "NOT_RUN"
+  },
+  "desktop": {
+    "profilePath": "%LOCALAPPDATA%\\Claude-3p\\configLibrary\\7bbf6154-6b71-4baa-9394-1ce05936948c.json",
+    "profileExists": true,
+    "applicationProfileIdMatches": true,
+    "metaAppliedIdMatches": true,
+    "metaEntryExists": true,
+    "normalDeploymentMode": "3p",
+    "gatewayDeploymentMode": "3p",
+    "modelCount": 17,
+    "credentialPresent": true,
+    "configWritten": false,
+    "clientReply": "NOT_RUN"
+  },
+  "preservation": {
+    "targetFileCount": 12,
+    "allTargetHashesUnchanged": true,
+    "backupFileCount": 28,
+    "allBackupHashesUnchanged": true,
+    "oldDataFilesPresent": true,
+    "vaultMetadataUnchanged": true,
+    "automaticUnlockUnchanged": true,
+    "vaultWholeFileChanged": true,
+    "vaultChangeExplanation": "Only encrypted migration marker changed; startup re-encrypts it with a fresh nonce",
+    "accountCount": 1,
+    "accountAndConnectionsUnchangedDuringSelectionTests": true,
+    "connectionCount": 3,
+    "semanticComparisonScope": "First confirmed v0.2.5 observation before group selection; not an rc.2 semantic baseline"
+  },
+  "sourceChecks": {
+    "frontendPassed": 39,
+    "frontendFailed": 0,
+    "typecheck": "PASS",
+    "format": "PASS",
+    "nativeTests": "NOT_RUN on this PC in this round",
+    "standaloneWindowsBuild": "NOT_RUN; tested downloaded release"
+  },
+  "cleanup": {
+    "normalVersion": "0.2.5-rc.1",
+    "normalUser": true,
+    "testDebugPortClosed": true,
+    "testWebviewOverridesCleared": true,
+    "hostCodexStopped": false,
+    "claudeProcessesStopped": false
+  },
+  "notRun": [
+    "Live backend category reassignment",
+    "Live provider-prefixed model route not present in this account",
+    "Fresh configure-and-open writes",
+    "New AI client replies/tools",
+    "All five clients full acceptance",
+    "Full observed 0.2.4-rc.2-to-0.2.5-rc.1 upgrade sequence"
+  ],
+  "privateEvidenceDirectory": "test-results/025-acceptance-20261103"
+}
