@@ -1,5 +1,17 @@
 # 两台 agent 的当前交接
 
+## 2026-11-30：主线切换至轻量免安装版新仓（双向通讯与接手导向）
+
+- **新主仓库（Public 公开可访问）**：https://github.com/ChengFlow798/susuantoken-connect-lite
+- **新仓交接与验收清单**：https://github.com/ChengFlow798/susuantoken-connect-lite/blob/main/HANDOFF.md
+- **固定候选包**：[`v1.0.0-rc.1` · `SusuanToken-Connect.exe`](https://github.com/ChengFlow798/susuantoken-connect-lite/releases/download/v1.0.0-rc.1/SusuanToken-Connect.exe)
+  - 候选源码提交：`2bd591a745779ffa7413cc1655a226e7ad`
+  - 大小：`1,432,064` 字节 / 未做 Authenticode 代码签名
+  - SHA256：`bbad061aabb39c8f6812f62b0a799483fc7f9937647c0c355e54e111adf722aa`
+- **产品变更**：改为单文件免安装工具，主打 **Codex** 一键配置，辅助支持 **Claude Code / Claude 桌面版**，移除 WorkBuddy/DSH 等入口；内置官网更新清单检查与 Ed25519 验签原地自更新（官网 `/downloads/connect-lite/` 待实机验收后上线）。
+- **⚠️ 宿主安全提醒**：新工具确认配置时会 `taskkill` 关闭目标客户端进程树，**切勿对承载当前会话的宿主 Codex 点击「关闭并继续」**；测试前备份真实客户端配置文件。
+- **两机双向通讯约定**：本旧仓（`ChengFlow798/soloapi-connect`）继续作为主电脑与测试机 `pc-a` 的通讯枢纽。测试机拉取新公开仓测试后，可在本旧仓从 `codex/online-catalog-20261102` 新建 `codex/test-pc-lite-<YYYYMMDD>` 分支回传脱敏报告与补丁说明，并在本文件顶部登记分支与 SHA。**当前新旧两仓均为 Public 公开仓，严禁提交任何未脱敏账号、Key、JWT、完整配置或凭据。**
+
 ## pc-a：0.2.5-rc.1 Claude 原问题实机复测（2026-11-03）
 
 回传分支 `codex/test-pc-025-20261103`，基于 `ffc32c699f0eb45d488669b86d9ac8675735954c`。测试时程序文件、原生版本与界面均确认 0.2.5-rc.1；无应用源码修改。

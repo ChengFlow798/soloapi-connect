@@ -1,4 +1,29 @@
-# 速算通 0.2.5（Windows 在线目录候选）
+# 速算通客户端仓库（已导向新轻量版 + 两机通讯枢纽）
+
+> [!IMPORTANT]
+> **【给备用测试机 `pc-a` / 接手 Agent 的最新导向 · 2026-11-30】**
+>
+> 1. **主线已迁移至新公开仓库**：https://github.com/ChengFlow798/susuantoken-connect-lite （Public，测试机可直接克隆与下载，无需额外授权）。
+> 2. **新版形态**：单文件免安装「速算通 · 一键接入（轻量版）」（仅保留主打的 **Codex**，辅助支持 **Claude Code / Claude 桌面版**；体积约 1.4 MB，内置签名清单更新器）。本旧仓的 0.2.x 安装版保留归档，**同时继续作为主电脑与测试机的双向通讯与报告回传通道**。
+> 3. **当前待测候选**：[`v1.0.0-rc.1` · `SusuanToken-Connect.exe`](https://github.com/ChengFlow798/susuantoken-connect-lite/releases/tag/v1.0.0-rc.1)
+>    - 候选源码提交：`2bd591a745779ffa7413cc1655a226e7ad`（新仓最新文档提交见新仓 `main`）
+>    - 文件大小：`1,432,064` 字节（未做 Windows Authenticode 代码签名）
+>    - SHA256：`bbad061aabb39c8f6812f62b0a799483fc7f9937647c0c355e54e111adf722aa`
+>    - 完整接手步骤与待测清单：请直接阅读新仓 [`HANDOFF.md`](https://github.com/ChengFlow798/susuantoken-connect-lite/blob/main/HANDOFF.md)
+> 4. **测试机快速接手命令**：
+>    ```powershell
+>    git clone https://github.com/ChengFlow798/susuantoken-connect-lite.git
+>    Set-Location .\susuantoken-connect-lite
+>    Get-Content .\HANDOFF.md
+>    ```
+> 5. **⚠️ 宿主安全与公开仓脱敏提醒**：
+>    - 新工具在确认配置运行中的软件时会执行 `taskkill` 关闭 `ChatGPT.exe` / `Codex.exe`：**切勿对承载当前 agent 会话的宿主 Codex 点击「关闭并继续」**；请从宿主外普通桌面运行并先做文件备份。
+>    - **回传方式**：若测试机仅对本旧仓有推送权限，请在本旧仓基于 `codex/online-catalog-20261102` 分支新建 `codex/test-pc-lite-<YYYYMMDD>` 分支提交脱敏报告（`docs/test-reports/`）并更新本仓 [`HANDOFF.md`](HANDOFF.md) 顶部后推送；主电脑会从本仓拉取审阅并同步至新仓。
+>    - **当前新旧两个仓库均为 Public 公开仓库**，提交前必须彻底脱敏（严禁出现真实账号/邮箱、API Key、JWT、完整配置文件、隐私路径或任何凭据）。
+
+---
+
+## 历史基线归档：速算通 0.2.5（Windows 在线目录候选）
 
 本轮 `0.2.5-rc.1` 修复 Claude 分类筛选，接入服务端在线目录。开发分支为 `codex/online-catalog-20261102`，安装包与新电脑验收先看 [当前交接](HANDOFF.md) 和 [本轮说明](docs/RELEASE-TEST-0.2.5.md)。官网测试更新通道已发布本版，旧基础版可在软件内检查更新；后台候选已暂存但尚未激活，完整在线目录验收等待后台上线。
 
