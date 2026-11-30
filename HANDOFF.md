@@ -1,16 +1,19 @@
 # 两台 agent 的当前交接
 
-## 2026-11-30：主线切换至轻量免安装版新仓（双向通讯与接手导向）
+## 2026-11-30：主线切换至轻量免安装版新仓（测试机直接按新仓 HANDOFF.md 执行）
 
 - **新主仓库（Public 公开可访问）**：https://github.com/ChengFlow798/susuantoken-connect-lite
-- **新仓交接与验收清单**：https://github.com/ChengFlow798/susuantoken-connect-lite/blob/main/HANDOFF.md
-- **固定候选包**：[`v1.0.0-rc.1` · `SusuanToken-Connect.exe`](https://github.com/ChengFlow798/susuantoken-connect-lite/releases/download/v1.0.0-rc.1/SusuanToken-Connect.exe)
-  - 候选源码提交：`2bd591a745779ffa7413cc1655a226e7ad`
-  - 大小：`1,432,064` 字节 / 未做 Authenticode 代码签名
-  - SHA256：`bbad061aabb39c8f6812f62b0a799483fc7f9937647c0c355e54e111adf722aa`
-- **产品变更**：改为单文件免安装工具，主打 **Codex** 一键配置，辅助支持 **Claude Code / Claude 桌面版**，移除 WorkBuddy/DSH 等入口；内置官网更新清单检查与 Ed25519 验签原地自更新（官网 `/downloads/connect-lite/` 待实机验收后上线）。
-- **⚠️ 宿主安全提醒**：新工具确认配置时会 `taskkill` 关闭目标客户端进程树，**切勿对承载当前会话的宿主 Codex 点击「关闭并继续」**；测试前备份真实客户端配置文件。
-- **两机双向通讯约定**：本旧仓（`ChengFlow798/soloapi-connect`）继续作为主电脑与测试机 `pc-a` 的通讯枢纽。测试机拉取新公开仓测试后，可在本旧仓从 `codex/online-catalog-20261102` 新建 `codex/test-pc-lite-<YYYYMMDD>` 分支回传脱敏报告与补丁说明，并在本文件顶部登记分支与 SHA。**当前新旧两仓均为 Public 公开仓，严禁提交任何未脱敏账号、Key、JWT、完整配置或凭据。**
+- **测试机完整分步执行手册（读完直接执行）**：https://github.com/ChengFlow798/susuantoken-connect-lite/blob/main/HANDOFF.md
+- **固定候选包**：[`v1.0.1-rc.1` · `SusuanToken-Connect.exe`](https://github.com/ChengFlow798/susuantoken-connect-lite/releases/download/v1.0.1-rc.1/SusuanToken-Connect.exe)
+  - 候选源码提交：`3500690637d6c85138737dee71acc8ebf0926f42`
+  - 大小：`1,435,136` 字节 / 未做 Authenticode 代码签名
+  - SHA256：`667cfadaaf0cf469e3ab1a495f4b8db927f777b59f8e0e59b560b356e87e9c6c`
+- **测试机执行顺序摘要**（详版以新仓 `HANDOFF.md` 为准）：
+  1. 克隆 `https://github.com/ChengFlow798/susuantoken-connect-lite.git`，阅读 `HANDOFF.md`；
+  2. 下载 `v1.0.1-rc.1` 的 `SusuanToken-Connect.exe` 并核对 SHA256；先在仓库外备份本机现有 Codex / Claude Code / Claude 桌面版配置文件；
+  3. 宿主外空白目录启动单文件程序，验证 `susuantoken.com` 真实登录、余额与分组筛选（「⭐GPT-企业级pro⭐【推荐】」及账号内可用 Claude 分组）；
+  4. 按 `Claude Code` → `Claude 桌面版` → `Codex` 顺序验收一键配置、真实首条对话回复与一键恢复原配置（**严禁对承载当前 agent 会话的宿主 Codex 点击「关闭并继续」**；若 agent 跑在 Codex 内，关闭/重开 Codex 步骤交由用户桌面点击后由 agent 核对文件与 `auth.json` 未变）；
+  5. 在本旧仓基于 `codex/online-catalog-20261102` 新建 `codex/test-pc-lite-20261130` 分支，提交**严格脱敏**的报告 `docs/test-reports/2026-11-30-test-pc-a-lite-1.0.1.md` 并在本文件顶部登记回执后推送。**当前新旧两仓均为 Public 公开仓，严禁提交任何邮箱、Key、JWT、完整配置或隐私路径。**
 
 ## pc-a：0.2.5-rc.1 Claude 原问题实机复测（2026-11-03）
 

@@ -5,16 +5,16 @@
 >
 > 1. **主线已迁移至新公开仓库**：https://github.com/ChengFlow798/susuantoken-connect-lite （Public，测试机可直接克隆与下载，无需额外授权）。
 > 2. **新版形态**：单文件免安装「速算通 · 一键接入（轻量版）」（仅保留主打的 **Codex**，辅助支持 **Claude Code / Claude 桌面版**；体积约 1.4 MB，内置签名清单更新器）。本旧仓的 0.2.x 安装版保留归档，**同时继续作为主电脑与测试机的双向通讯与报告回传通道**。
-> 3. **当前待测候选**：[`v1.0.0-rc.1` · `SusuanToken-Connect.exe`](https://github.com/ChengFlow798/susuantoken-connect-lite/releases/tag/v1.0.0-rc.1)
->    - 候选源码提交：`2bd591a745779ffa7413cc1655a226e7ad`（新仓最新文档提交见新仓 `main`）
->    - 文件大小：`1,432,064` 字节（未做 Windows Authenticode 代码签名）
->    - SHA256：`bbad061aabb39c8f6812f62b0a799483fc7f9937647c0c355e54e111adf722aa`
->    - 完整接手步骤与待测清单：请直接阅读新仓 [`HANDOFF.md`](https://github.com/ChengFlow798/susuantoken-connect-lite/blob/main/HANDOFF.md)
+> 3. **当前待测候选**：[`v1.0.1-rc.1` · `SusuanToken-Connect.exe`](https://github.com/ChengFlow798/susuantoken-connect-lite/releases/tag/v1.0.1-rc.1)
+>    - 候选源码提交：`3500690637d6c85138737dee71acc8ebf0926f42`（新仓最新文档提交见新仓 `main`）
+>    - 文件大小：`1,435,136` 字节（未做 Windows Authenticode 代码签名）
+>    - **SHA256**：`667cfadaaf0cf469e3ab1a495f4b8db927f777b59f8e0e59b560b356e87e9c6c`
+>    - **测试机完整分步执行手册（读完直接执行）**：新仓 [`HANDOFF.md`](https://github.com/ChengFlow798/susuantoken-connect-lite/blob/main/HANDOFF.md)
 > 4. **测试机快速接手命令**：
 >    ```powershell
 >    git clone https://github.com/ChengFlow798/susuantoken-connect-lite.git
 >    Set-Location .\susuantoken-connect-lite
->    Get-Content .\HANDOFF.md
+>    Get-Content .\HANDOFF.md -Encoding utf8
 >    ```
 > 5. **⚠️ 宿主安全与公开仓脱敏提醒**：
 >    - 新工具在确认配置运行中的软件时会执行 `taskkill` 关闭 `ChatGPT.exe` / `Codex.exe`：**切勿对承载当前 agent 会话的宿主 Codex 点击「关闭并继续」**；请从宿主外普通桌面运行并先做文件备份。

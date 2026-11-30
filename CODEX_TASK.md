@@ -1,6 +1,22 @@
 # 备用机接手任务
 
-本轮最新任务：切换到 `codex/in-app-updates-20261102`，先按 HANDOFF.md 顶部与 docs/APP-UPDATES.md 验收软件内更新。普通 Windows 桌面覆盖安装一次 0.2.4-rc.1 基础版，再在助手里测试“暂不更新 → 重开再次提醒 → 立即更新到 0.2.4-rc.2”。升级前后核对账号、接入记录、备份和目标客户端配置；不要终止承载当前对话的 Codex。测试完成将脱敏结果提交到独立测试分支回传。以下保留上一轮接入任务供补测。
+**【2026-11-30 最新任务：测试新公开仓库轻量免安装版 `v1.0.1-rc.1`】**
+
+客户端主线已切换至单文件免安装新公开仓库 https://github.com/ChengFlow798/susuantoken-connect-lite （主打 Codex，辅助支持 Claude Code / Claude 桌面版）。请不要再安装或复测下方旧版 0.2.x 安装器，直接执行：
+
+```powershell
+git clone https://github.com/ChengFlow798/susuantoken-connect-lite.git
+Set-Location .\susuantoken-connect-lite
+Get-Content .\HANDOFF.md -Encoding utf8
+```
+
+阅读新仓 `HANDOFF.md` 后直接按其中的「第 1 步 → 第 5 步」完整执行 `v1.0.1-rc.1`（`SusuanToken-Connect.exe`，`1,435,136` 字节，SHA256 `667cfadaaf0cf469e3ab1a495f4b8db927f777b59f8e0e59b560b356e87e9c6c`）实机验收；**切勿关闭承载当前会话的宿主 Codex**；测试完成后回到本旧仓（`ChengFlow798/soloapi-connect`）基于 `codex/online-catalog-20261102` 新建 `codex/test-pc-lite-20261130` 分支回传**严格脱敏**（两仓均为 Public 公开仓）的测试报告并更新本仓 `HANDOFF.md` 顶部。
+
+---
+
+（以下为 0.2.x 历史接手记录存档）
+
+本轮历史任务：切换到 `codex/in-app-updates-20261102`，先按 HANDOFF.md 顶部与 docs/APP-UPDATES.md 验收软件内更新。普通 Windows 桌面覆盖安装一次 0.2.4-rc.1 基础版，再在助手里测试“暂不更新 → 重开再次提醒 → 立即更新到 0.2.4-rc.2”。升级前后核对账号、接入记录、备份和目标客户端配置；不要终止承载当前对话的 Codex。测试完成将脱敏结果提交到独立测试分支回传。以下保留上一轮接入任务供补测。
 
 本项目当前仓库为 https://github.com/ChengFlow798/soloapi-connect，使用用户指定的 ChengFlow798 账号访问。2026-10-29 已完成仓库转移并核验 owner、私有状态与测试附件。若从旧账号地址克隆，保留本地工作并更新本仓 origin；不要要求用户改登录 icejyzy0430。
 
