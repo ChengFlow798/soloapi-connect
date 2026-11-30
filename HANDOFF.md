@@ -1,5 +1,16 @@
 # 两台 agent 的当前交接
 
+## pc-a：轻量版 v1.0.1-rc.1 实机阶段回执（2026-11-30）
+
+回传分支 `codex/test-pc-lite-20261130`，报告基线 `01cfab7f5e78e62a9cbed50ab257da66773191f8`；测试源码 `3500690637d6c85138737dee71acc8ebf0926f42`。实际包1,435,136字节，SHA256 `667cfadaaf0cf469e3ab1a495f4b8db927f777b59f8e0e59b560b356e87e9c6c`，与Release及随附清单一致，清单签名独立验证通过。无候选源码修改，最终回传SHA见该分支提交/测试机回执。
+
+- PASS：空目录单exe、真实登录态/余额/推荐组、Code配置+真实CLI回复+Read工具+精确恢复；Desktop配置自动打开+11项真实菜单+原Opus5和改选Opus5.5的真实回复；恢复瞬间四文件精确一致。
+- Codex只测到企业Pro线路正常及关闭弹窗取消，auth/config/catalog未变；关闭当前宿主的完整流程BLOCKED待人工衔接，未冒充真实Codex回复通过。
+- 发现P2：Codex仍显示5个未知模型的媒体组；Desktop文案声称默认5.5，但实际保留旧Opus5选择。另观察新版Desktop重开后密钥转__sealed__保护格式，恢复瞬间哈希通过，之后密钥等值未独立解密验证。
+- 更新清单实测404，自动不阻塞/手动检查失败提示通过。cargo索引下载卡住、离线缺js-sys，本机单测BLOCKED；不沿用主机结果。
+- 调试19226已关闭，普通用户重开v1.0.1且登录保留。没有结束承载任务的Codex，原始快照和远端Key保留。
+- [完整实测报告](docs/test-reports/2026-11-30-test-pc-a-lite-1.0.1.md) / [脱敏证据](docs/test-reports/evidence/2026-11-30-pc-a-lite-1.0.1.json)。主电脑先审阅两项P2及密钥保护兼容性，Codex人工步骤完成后再补最终验收。
+
 ## 2026-11-30：主线切换至轻量免安装版新仓（测试机直接按新仓 HANDOFF.md 执行）
 
 - **新主仓库（Public 公开可访问）**：https://github.com/ChengFlow798/susuantoken-connect-lite

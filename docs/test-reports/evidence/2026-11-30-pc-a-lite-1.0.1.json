@@ -1,0 +1,165 @@
+{
+  "schemaVersion": 1,
+  "testDate": "2026-11-30",
+  "machine": "test-pc-a",
+  "candidate": {
+    "release": "v1.0.1-rc.1",
+    "uiVersion": "1.0.1",
+    "sourceCommit": "3500690637d6c85138737dee71acc8ebf0926f42",
+    "docsCommit": "5f1fe4fb9fe12655294f0f3c2cf5615e2a135afe",
+    "file": "SusuanToken-Connect.exe",
+    "bytes": 1435136,
+    "sha256": "667cfadaaf0cf469e3ab1a495f4b8db927f777b59f8e0e59b560b356e87e9c6c",
+    "authenticode": "NotSigned",
+    "updateManifestSignatureVerified": true,
+    "tamperedManifestRejected": true
+  },
+  "returnBranch": "codex/test-pc-lite-20261130",
+  "reportBase": "01cfab7f5e78e62a9cbed50ab257da66773191f8",
+  "environment": {
+    "windows": "Microsoft Windows 11 专业版",
+    "osVersion": "10.0.22631",
+    "architecture": "64 位",
+    "ordinaryUser": true,
+    "outsideMsixHost": true,
+    "claudeCodeVersion": "2.1.304 (Claude Code)",
+    "claudeDesktopVersions": [
+      "4.4212.0"
+    ],
+    "adjacentFileCount": 1,
+    "extractedLoaderMatchesEmbedded": true
+  },
+  "backup": {
+    "items": 9,
+    "files": 8,
+    "liteDataPreviouslyExisted": false,
+    "independentSnapshotVerified": true
+  },
+  "results": {
+    "singleFileStartup": "PASS",
+    "authenticatedProfileAndGroups": "PASS",
+    "interactiveLoginSubmissionAndWindowAutoHide": "NOT_RUN - transition occurred during startup; no credential entry or submit was automated/observed",
+    "normalRestartRetainsLogin": "PASS",
+    "codexRecommendedGroup": "PASS",
+    "mediaGroupPresentation": "FAIL - five named image/video groups with unknown model lists remain selectable in Codex",
+    "claudeGroupFiltering": "PASS - Code 7 eligible groups; Desktop 3 Claude groups; actual enterprise Claude group configured",
+    "codeConfigure": "PASS",
+    "codeFileMerge": "PASS",
+    "codeRealReply": "PASS",
+    "codeReadTool": "PASS",
+    "codeInteractiveMenu": "NOT_RUN - actual configured model and CLI invocation verified; terminal model-picker UI not exercised",
+    "codeRestore": "PASS - all baseline hashes match",
+    "desktopConfigureAndLaunch": "PASS",
+    "desktopActualModelMenu": "PASS - 11 visible models",
+    "desktopFirstReply": "PASS - original Opus 5 selection",
+    "desktopSelectedOpus55Reply": "PASS",
+    "desktopDefaultSelectionClaim": "FAIL - first profile model Opus 5.5 did not replace previous selected Opus 5",
+    "desktopRestoreImmediate": "PASS - four files and whole baseline exactly restored before client rewrites",
+    "desktopAfterRelaunchCredential": "OBSERVATION - official client sealed the restored key; in-memory equivalence could not be independently verified",
+    "codexProbe": "PASS - real Responses probe gpt-6.2-sol",
+    "codexCloseCancel": "PASS - canceled before write; Codex files/auth unchanged",
+    "codexConfigureReopenReplyAndRestore": "BLOCKED - current agent runs in Codex; manual user handoff required",
+    "update404DoesNotBlock": "PASS",
+    "manualUpdateFailureUi": "PASS",
+    "liveNewVersionReplacement": "NOT_RUN - public manifest is 404",
+    "cargoTests": "BLOCKED - index fetch stalled; offline resolution missing js-sys"
+  },
+  "code": {
+    "group": "⭐企业级Claude 满血cc max分组 0注入0提示词",
+    "keyAction": "existing key reused",
+    "defaultModel": "claude-opus-5-5",
+    "modelCount": 11,
+    "uniqueModelCount": 11,
+    "authTokenPresent": true,
+    "conflictingApiKeyAbsent": true,
+    "unmanagedFieldsPreserved": true,
+    "cliExitCode": 0,
+    "fixtureReadTool": true,
+    "fixtureExactResult": true,
+    "customAuthEnvSupplied": false,
+    "configOverridesProvided": false,
+    "restoredExactHashes": true
+  },
+  "desktop": {
+    "group": "⭐企业级Claude 满血cc max分组 0注入0提示词",
+    "keyAction": "existing key reused",
+    "profileFirstModel": "claude-opus-5-5",
+    "profileModelCount": 11,
+    "metaAppliedIdMatches": true,
+    "modeNormal": "3p",
+    "modeGateway": "3p",
+    "initialModelLabel": "Opus 5 High",
+    "modelLabels": [
+      "Opus 5.5",
+      "Fable 5",
+      "Fable 5.1",
+      "Haiku 5.5",
+      "Opus 4.6",
+      "Opus 4.7",
+      "Opus 4.8",
+      "Opus 5",
+      "Sonnet 4.6",
+      "Sonnet 5",
+      "Sonnet 5.5"
+    ],
+    "firstReply": "LITE101_DESKTOP_OK",
+    "opus55Reply": "LITE101_OPUS55_OK",
+    "immediateRestoreAllBaselineHashesEqual": true,
+    "postReopenChangedFields": [
+      "inferenceGatewayApiKey"
+    ],
+    "clientProtectedFormatRecognized": true,
+    "credentialEqualityIndependentlyVerified": false,
+    "plaintextWrittenOrPrinted": false
+  },
+  "codex": {
+    "group": "⭐GPT-企业级pro⭐【推荐】",
+    "probeModel": "gpt-6.2-sol",
+    "keyAction": "existing key reused",
+    "cancelled": true,
+    "closeConfirmed": false,
+    "hostCodexStopped": false,
+    "allCodexBaselineFilesUnchanged": true,
+    "authJsonUnchanged": true
+  },
+  "issues": [
+    {
+      "id": "LITE101-01",
+      "severity": "P2",
+      "topic": "Unknown image/video groups still offered in Codex",
+      "count": 5,
+      "mediaGroupKeysCreated": false,
+      "mediaRequestsSent": false
+    },
+    {
+      "id": "LITE101-02",
+      "severity": "P2",
+      "topic": "Desktop success message claims recommended default, existing model preference remains selected",
+      "profileFirstModel": "claude-opus-5-5",
+      "actualInitialSelection": "Opus 5 High"
+    },
+    {
+      "id": "LITE101-03",
+      "severity": "compatibility observation",
+      "topic": "Claude Desktop 4.4212 seals credential after restore; bytes change after exact restore",
+      "plaintextOutput": false,
+      "credentialEqualityIndependentCheck": "NOT_VERIFIED"
+    }
+  ],
+  "cleanup": {
+    "testWebviewArgumentsCleared": true,
+    "debugPort19226Closed": true,
+    "normalAppRunning": true,
+    "normalUiAndLoginVerified": true,
+    "oldHelperDataDeleted": false,
+    "credentialsDeleted": false,
+    "appSourceModified": false,
+    "testAppExitMethod": "Task-owned idle process ended after normal UI close could not obtain active window"
+  },
+  "validation": {
+    "reportEvidenceAssertions": "PASS",
+    "cargoOfflineExit": 101,
+    "mainPcUnitResultsNotCountedAsLocal": true
+  },
+  "privateEvidenceDirectory": "test-results/lite-101-acceptance-20261130"
+}
