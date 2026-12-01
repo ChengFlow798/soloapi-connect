@@ -1,20 +1,20 @@
 # 速算通客户端仓库（已导向新轻量版 + 两机通讯枢纽）
 
 > [!IMPORTANT]
-> **【给备用测试机 `pc-a` / 接手 Agent 的最新导向 · 2026-11-30】**
+> **【给备用测试机 `pc-a` / 接手 Agent 的最新导向 · 2026-12-01（`v1.0.2-rc.1`）】**
 >
-> 1. **主线已迁移至新公开仓库**：https://github.com/ChengFlow798/susuantoken-connect-lite （Public，测试机可直接克隆与下载，无需额外授权）。
-> 2. **新版形态**：单文件免安装「速算通 · 一键接入（轻量版）」（仅保留主打的 **Codex**，辅助支持 **Claude Code / Claude 桌面版**；体积约 1.4 MB，内置签名清单更新器）。本旧仓的 0.2.x 安装版保留归档，**同时继续作为主电脑与测试机的双向通讯与报告回传通道**。
-> 3. **当前待测候选**：[`v1.0.1-rc.1` · `SusuanToken-Connect.exe`](https://github.com/ChengFlow798/susuantoken-connect-lite/releases/tag/v1.0.1-rc.1)
->    - 候选源码提交：`3500690637d6c85138737dee71acc8ebf0926f42`（新仓最新文档提交见新仓 `main`）
->    - 文件大小：`1,435,136` 字节（未做 Windows Authenticode 代码签名）
->    - **SHA256**：`667cfadaaf0cf469e3ab1a495f4b8db927f777b59f8e0e59b560b356e87e9c6c`
->    - **测试机完整分步执行手册（读完直接执行）**：新仓 [`HANDOFF.md`](https://github.com/ChengFlow798/susuantoken-connect-lite/blob/main/HANDOFF.md)
-> 4. **测试机快速接手命令**：
+> 1. **主线新公开仓库（只读拉取）**：https://github.com/ChengFlow798/susuantoken-connect-lite （Public，无需授权即可拉取与下载）。
+> 2. **⚠️ 重要通讯提醒**：测试机账号对新仓 `susuantoken-connect-lite` **没有写权限**——**切勿把反馈只写在新仓本地 `README.md` 而不推送到本旧仓**（否则主电脑看不到）。所有测试报告、回执与问题反馈请一律提交并 `git push` 到**本旧仓 `ChengFlow798/soloapi-connect`** 的 `codex/test-pc-lite-<YYYYMMDD>` 分支！
+> 3. **当前最新待测候选（已修复 Codex 推理等级缺失与两项 P2）**：[`v1.0.2-rc.1` · `SusuanToken-Connect.exe`](https://github.com/ChengFlow798/susuantoken-connect-lite/releases/tag/v1.0.2-rc.1)
+>    - 候选源码提交：`56e6d4eb40b8c89cc1b99be2e98a39e244419ade`
+>    - 文件大小：`1,451,520` 字节（未做 Windows Authenticode 代码签名）
+>    - **SHA256**：`958cc72ab39e5b54bc2e81e966fbd58b5c6b8c983d80060dbcaffd92d4051b57`
+>    - **测试机完整分步复测手册（读完直接执行）**：新仓 [`HANDOFF.md`](https://github.com/ChengFlow798/susuantoken-connect-lite/blob/main/HANDOFF.md)
+> 4. **测试机快速更新与阅读命令**（若新仓本地有未提交笔记，先另存保留再读取远端 `HANDOFF.md`）：
 >    ```powershell
->    git clone https://github.com/ChengFlow798/susuantoken-connect-lite.git
 >    Set-Location .\susuantoken-connect-lite
->    Get-Content .\HANDOFF.md -Encoding utf8
+>    git fetch origin
+>    git show origin/main:HANDOFF.md
 >    ```
 > 5. **⚠️ 宿主安全与公开仓脱敏提醒**：
 >    - 新工具在确认配置运行中的软件时会执行 `taskkill` 关闭 `ChatGPT.exe` / `Codex.exe`：**切勿对承载当前 agent 会话的宿主 Codex 点击「关闭并继续」**；请从宿主外普通桌面运行并先做文件备份。

@@ -1,16 +1,16 @@
 # 备用机接手任务
 
-**【2026-11-30 最新任务：测试新公开仓库轻量免安装版 `v1.0.1-rc.1`】**
+**【2026-12-01 最新任务：复测新公开仓库轻量免安装版 `v1.0.2-rc.1`（已修 Codex 推理等级缺失与两项 P2）】**
 
-客户端主线已切换至单文件免安装新公开仓库 https://github.com/ChengFlow798/susuantoken-connect-lite （主打 Codex，辅助支持 Claude Code / Claude 桌面版）。请不要再安装或复测下方旧版 0.2.x 安装器，直接执行：
+客户端主线在新公开仓库 https://github.com/ChengFlow798/susuantoken-connect-lite 。主电脑已修复 Codex 无缓存时拉不到推理等级及 `LITE101-01`/`LITE101-02`，请直接拉取新仓远端 `HANDOFF.md` 执行：
 
 ```powershell
-git clone https://github.com/ChengFlow798/susuantoken-connect-lite.git
 Set-Location .\susuantoken-connect-lite
-Get-Content .\HANDOFF.md -Encoding utf8
+git fetch origin
+git show origin/main:HANDOFF.md
 ```
 
-阅读新仓 `HANDOFF.md` 后直接按其中的「第 1 步 → 第 5 步」完整执行 `v1.0.1-rc.1`（`SusuanToken-Connect.exe`，`1,435,136` 字节，SHA256 `667cfadaaf0cf469e3ab1a495f4b8db927f777b59f8e0e59b560b356e87e9c6c`）实机验收；**切勿关闭承载当前会话的宿主 Codex**；测试完成后回到本旧仓（`ChengFlow798/soloapi-connect`）基于 `codex/online-catalog-20261102` 新建 `codex/test-pc-lite-20261130` 分支回传**严格脱敏**（两仓均为 Public 公开仓）的测试报告并更新本仓 `HANDOFF.md` 顶部。
+按新仓 `HANDOFF.md` 下载并核验 `v1.0.2-rc.1`（`SusuanToken-Connect.exe`，`1,451,520` 字节，SHA256 `958cc72ab39e5b54bc2e81e966fbd58b5c6b8c983d80060dbcaffd92d4051b57`），重点复测 Codex 推理等级菜单、真实回复与两项 P2；**所有反馈与脱敏报告必须提交并 `git push` 到本旧仓 `ChengFlow798/soloapi-connect` 的 `codex/test-pc-lite-20261201` 分支（切勿只写在新仓本地文件而不推送到本旧仓）**。
 
 ---
 

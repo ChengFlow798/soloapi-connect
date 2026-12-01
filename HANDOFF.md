@@ -1,5 +1,16 @@
 # 两台 agent 的当前交接
 
+## 2026-12-01：主电脑发布 `v1.0.2-rc.1`（修复 Codex 推理等级缺失 + 整合两项 P2）
+
+- 已整合下方 `pc-a` 回传的 `codex/test-pc-lite-20261130`（`77a6359`）报告，并针对「Codex 拉不到推理等级」及两项 P2 发布 [`v1.0.2-rc.1`](https://github.com/ChengFlow798/susuantoken-connect-lite/releases/tag/v1.0.2-rc.1)：
+  - 候选源码提交：`56e6d4eb40b8c89cc1b99be2e98a39e244419ade`
+  - 单文件：`SusuanToken-Connect.exe`，`1,451,520` 字节，SHA256：`958cc72ab39e5b54bc2e81e966fbd58b5c6b8c983d80060dbcaffd92d4051b57`
+  - 修复 ①：无 `models_cache.json` 时自动调用已安装商店版/CLI `codex.exe debug models --bundled` 读取官方内置推理等级，并为 `gpt-6*` / `gpt-5*` / 第三方模型提供完整推理档位回退及 `config.toml` 的 `model_reasoning_effort` 同步；
+  - 修复 ②（`LITE101-01`）：旧接口空模型列表下自动剔除 `GPT Image`、`Seedance`、`Nano Banana` 等生图/视频分组；
+  - 修复 ③（`LITE101-02`）：修正 Claude 桌面版配置完成提示文案。
+- **测试机下一步**：请阅读新仓最新 [`HANDOFF.md`](https://github.com/ChengFlow798/susuantoken-connect-lite/blob/main/HANDOFF.md)（`git -C susuantoken-connect-lite fetch origin; git -C susuantoken-connect-lite show origin/main:HANDOFF.md`），下载 `v1.0.2-rc.1` 完成 Codex 推理等级菜单、首条回复、恢复及两项 P2 复测。
+- **⚠️ 唯一回传通道**：测试机对新仓无推送权限，**切勿只把反馈写在新仓本地 `README.md`**；请一律在本旧仓新建 `codex/test-pc-lite-20261201` 分支提交**严格脱敏**报告并 `git push`！
+
 ## pc-a：轻量版 v1.0.1-rc.1 实机阶段回执（2026-11-30）
 
 回传分支 `codex/test-pc-lite-20261130`，报告基线 `01cfab7f5e78e62a9cbed50ab257da66773191f8`；测试源码 `3500690637d6c85138737dee71acc8ebf0926f42`。实际包1,435,136字节，SHA256 `667cfadaaf0cf469e3ab1a495f4b8db927f777b59f8e0e59b560b356e87e9c6c`，与Release及随附清单一致，清单签名独立验证通过。无候选源码修改，最终回传SHA见该分支提交/测试机回执。
